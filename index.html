@@ -90,14 +90,11 @@
           </div>
 
           <div id="bloco-detalhes-aposta" class="space-y-5">
-            <!-- Cadastro Obrigatório da Conta do Participante -->
             <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 bg-emerald-200/80 px-2 py-0.5 rounded-full">Obrigatório para participar</span>
-                  <h3 class="text-sm font-bold text-slate-900 mt-1">Cadastro da sua conta de participante</h3>
-                  <p id="status-sessao-adesao" class="text-xs text-slate-600">Crie uma conta com e-mail e senha (ou informe os dados da sua conta já criada).</p>
-                </div>
+              <div>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 bg-emerald-200/80 px-2 py-0.5 rounded-full">Obrigatório para participar</span>
+                <h3 class="text-sm font-bold text-slate-900 mt-1">Cadastro da sua conta de participante</h3>
+                <p id="status-sessao-adesao" class="text-xs text-slate-600">Crie uma conta com e-mail e senha (ou informe os dados da sua conta já criada).</p>
               </div>
 
               <div id="campos-conta-adesao" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -200,7 +197,6 @@
           <button type="button" onclick="sairUsuarioAtual()" class="underline text-emerald-200 hover:text-white font-semibold">Sair da conta</button>
         </div>
 
-        <!-- Informações Exclusivas do Participante -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -250,7 +246,6 @@
           </div>
         </div>
 
-        <!-- Informações Comuns do Dashboard do Bolão -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
           <div>
             <span class="text-xs font-bold uppercase tracking-wider text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full">Comum a todos os participantes</span>
@@ -338,8 +333,11 @@
         <div class="text-center">
           <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center mx-auto text-xl mb-2">🔒</div>
           <h2 class="text-lg font-bold text-slate-900">Acesso Restrito ao Administrador</h2>
-          <p class="text-xs text-slate-500">Use o e-mail e senha cadastrados no Supabase Auth.</p>
+          <p class="text-xs text-slate-500">Entre apenas com o e-mail e senha cadastrados para o administrador.</p>
         </div>
+        <p id="admin-aviso-nao-autorizado" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl p-3">
+          A conta conectada não possui permissão de administrador. Entre com a conta do administrador.
+        </p>
         <input type="email" id="input-email-admin" placeholder="admin@exemplo.com" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         <input type="password" id="input-senha-admin" placeholder="Sua senha" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         <button type="button" onclick="autenticarAdmin()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-sm transition">
@@ -349,7 +347,7 @@
 
       <div id="admin-conteudo" class="hidden space-y-6">
         <div class="flex items-center justify-between bg-slate-900 text-white rounded-2xl px-5 py-3.5 text-xs">
-          <span>Sessão ativa: <strong id="admin-email-label" class="text-amber-300"></strong></span>
+          <span>Sessão Admin ativa: <strong id="admin-email-label" class="text-amber-300"></strong></span>
           <button type="button" onclick="sairUsuarioAtual()" class="underline text-slate-300 hover:text-white font-semibold">Sair</button>
         </div>
 
@@ -459,10 +457,11 @@
 
   <script>
     // =========================================================================
-    // CONFIGURAÇÃO DO SUPABASE
+    // CONFIGURAÇÃO DO SUPABASE E E-MAIL DO ADMINISTRADOR
     // =========================================================================
-    const SUPABASE_URL = "https://cncayrmvlrkdqlnjzhvg.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_QPR5Ns2BiBN-M38nqi-IfQ_vCWHNgr4";
+    const SUPABASE_URL = "https://SEU-PROJETO.supabase.co";
+    const SUPABASE_KEY = "SUA-CHAVE-ANON-PUBLICA";
+    const ADMIN_EMAIL = "ADMIN_EMAIL_AQUI"; // Ex: "admin@bolao.com"
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const COMBINACOES_MEGA = {
@@ -482,6 +481,11 @@
 
     let dezenasSelecionadasVolante = [];
     let modoAuthParticipante = "login";
+
+    function ehAdministrador(usuario) {
+      if (!usuario || !usuario.email || !ADMIN_EMAIL || ADMIN_EMAIL === "ADMIN_EMAIL_AQUI") return false;
+      return usuario.email.trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase();
+    }
 
     function formatarMoeda(valor) {
       return Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -572,13 +576,13 @@
         return;
       }
 
-      if (state.usuarioLogado) {
+      if (state.usuarioLogado && !ehAdministrador(state.usuarioLogado)) {
         camposConta.classList.add("hidden");
-        statusTexto.textContent = `Conta ativa: ${state.usuarioLogado.email}. Sua participação será vinculada à sua área exclusiva.`;
+        statusTexto.textContent = `Conta de participante ativa: ${state.usuarioLogado.email}. Sua participação será vinculada à sua área exclusiva.`;
         btnEnviar.textContent = "Salvar Participação";
       } else {
         camposConta.classList.remove("hidden");
-        statusTexto.textContent = "Obrigatório: informe e-mail e senha para criar ou acessar sua conta antes de concluir.";
+        statusTexto.textContent = "Obrigatório: informe e-mail e senha para criar ou acessar sua conta de participante antes de concluir.";
         btnEnviar.textContent = "Criar Conta e Salvar Participação";
       }
     }
@@ -651,10 +655,22 @@
     }
 
     async function garantirContaParticipante(email, password) {
-      if (state.usuarioLogado) return state.usuarioLogado;
+      if (state.usuarioLogado && !ehAdministrador(state.usuarioLogado)) {
+        return state.usuarioLogado;
+      }
 
       if (!email || !password || password.length < 6) {
         throw new Error("Informe um e-mail válido e uma senha de pelo menos 6 caracteres.");
+      }
+
+      if (ADMIN_EMAIL && ADMIN_EMAIL !== "ADMIN_EMAIL_AQUI" && email.trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase()) {
+        throw new Error("Este e-mail é reservado para o administrador. Use o e-mail do participante.");
+      }
+
+      // Se havia sessão de admin aberta, encerra antes de criar/entrar como participante
+      if (state.usuarioLogado && ehAdministrador(state.usuarioLogado)) {
+        await sb.auth.signOut();
+        state.usuarioLogado = null;
       }
 
       const signUpRes = await sb.auth.signUp({ email, password });
@@ -663,14 +679,13 @@
         return state.usuarioLogado;
       }
 
-      // Se o e-mail já existir no Auth, tenta fazer login com a senha informada
       const signInRes = await sb.auth.signInWithPassword({ email, password });
       if (!signInRes.error && signInRes.data?.user) {
         state.usuarioLogado = signInRes.data.user;
         return state.usuarioLogado;
       }
 
-      throw new Error(signUpRes.error?.message || signInRes.error?.message || "Não foi possível criar ou autenticar a conta.");
+      throw new Error(signUpRes.error?.message || signInRes.error?.message || "Não foi possível criar ou autenticar a conta do participante.");
     }
 
     async function enviarAdesao(e) {
@@ -689,7 +704,7 @@
       btn.disabled = true;
       btn.textContent = "Processando...";
 
-      let usuarioVinculado = state.usuarioLogado;
+      let usuarioVinculado = null;
 
       if (participa) {
         const email = document.getElementById("input-email-participante").value.trim();
@@ -745,7 +760,7 @@
       await carregarDadosSupabase();
 
       if (participa && usuarioVinculado) {
-        mostrarToast("✅ Conta criada e participação salva na sua área!");
+        mostrarToast("✅ Conta de participante criada! Você acessou a Minha Área.");
         mudarAba("minha-area");
       } else {
         mostrarToast("✅ Resposta salva!");
@@ -784,6 +799,10 @@
           mostrarToast("⚠️ Informe seu nome ou apelido para criar a conta.");
           return;
         }
+        if (ADMIN_EMAIL && ADMIN_EMAIL !== "ADMIN_EMAIL_AQUI" && email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+          mostrarToast("⚠️ Este e-mail pertence ao administrador.");
+          return;
+        }
         const { data, error } = await sb.auth.signUp({ email, password });
         if (error) {
           mostrarToast("❌ Erro ao criar conta: " + error.message);
@@ -803,7 +822,8 @@
         atualizarEstadoFormularioAdesao();
         await carregarDadosSupabase();
         renderizarMinhaArea();
-        mostrarToast("✅ Conta criada! Confira seu e-mail se o Supabase pedir confirmação.");
+        renderizarAdmin();
+        mostrarToast("✅ Conta de participante criada!");
         return;
       }
 
@@ -816,6 +836,7 @@
       atualizarEstadoFormularioAdesao();
       await carregarDadosSupabase();
       renderizarMinhaArea();
+      renderizarAdmin();
       mostrarToast("👋 Bem-vindo à sua área!");
     }
 
@@ -855,10 +876,10 @@
     }
 
     function renderizarMinhaArea() {
-      const logado = Boolean(state.usuarioLogado);
-      document.getElementById("participante-auth-box").classList.toggle("hidden", logado);
-      document.getElementById("participante-painel").classList.toggle("hidden", !logado);
-      if (!logado) return;
+      const logadoParticipante = Boolean(state.usuarioLogado) && !ehAdministrador(state.usuarioLogado);
+      document.getElementById("participante-auth-box").classList.toggle("hidden", logadoParticipante);
+      document.getElementById("participante-painel").classList.toggle("hidden", !logadoParticipante);
+      if (!logadoParticipante) return;
 
       const resumo = calcularResumoFinanceiro();
       const meuRegistro = state.participantes.find(p => p.user_id === state.usuarioLogado.id);
@@ -1026,21 +1047,34 @@
     }
 
     // =========================================================================
-    // TELA 4: PAINEL ADMINISTRATIVO
+    // TELA 4: PAINEL ADMINISTRATIVO (APENAS PARA ADMIN_EMAIL)
     // =========================================================================
     async function autenticarAdmin() {
       const email = document.getElementById("input-email-admin").value.trim();
       const password = document.getElementById("input-senha-admin").value;
+
+      if (!ADMIN_EMAIL || ADMIN_EMAIL === "ADMIN_EMAIL_AQUI") {
+        mostrarToast("⚠️ Configure o ADMIN_EMAIL no código antes de entrar como administrador.");
+        return;
+      }
+
+      if (email.toLowerCase() !== ADMIN_EMAIL.trim().toLowerCase()) {
+        document.getElementById("admin-aviso-nao-autorizado").classList.remove("hidden");
+        mostrarToast("🔒 Este e-mail não é o administrador.");
+        return;
+      }
+
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
       if (error) {
         mostrarToast("❌ Falha no login: " + error.message);
         return;
       }
       state.usuarioLogado = data.user;
+      document.getElementById("admin-aviso-nao-autorizado").classList.add("hidden");
       atualizarEstadoFormularioAdesao();
       renderizarMinhaArea();
       renderizarAdmin();
-      mostrarToast("🔓 Login realizado!");
+      mostrarToast("🔓 Login de administrador realizado!");
     }
 
     async function sairUsuarioAtual() {
@@ -1073,6 +1107,7 @@
     }
 
     async function salvarConfiguracoesAdmin() {
+      if (!ehAdministrador(state.usuarioLogado)) return;
       const pix = document.getElementById("admin-input-pix").value.trim();
       const valorBase = parseFloat(document.getElementById("admin-valor-base").value) || 6.00;
       const { error } = await sb
@@ -1089,6 +1124,7 @@
     }
 
     async function gerarJogosAleatoriosAdmin() {
+      if (!ehAdministrador(state.usuarioLogado)) return;
       const valorBase = Number(state.config.valor_aposta_simples || 6.00);
       const dez = parseInt(document.getElementById("admin-qtd-dezenas").value);
       const qtd = parseInt(document.getElementById("admin-qtd-jogos").value) || 1;
@@ -1120,6 +1156,7 @@
     }
 
     async function aprovarSugestao(sugId) {
+      if (!ehAdministrador(state.usuarioLogado)) return;
       const sug = state.sugestoes.find(s => s.id === sugId);
       if (!sug || sug.aprovada_pelo_admin) return;
       const valorBase = Number(state.config.valor_aposta_simples || 6.00);
@@ -1149,6 +1186,7 @@
     }
 
     async function alternarPagamento(partId, statusAtual) {
+      if (!ehAdministrador(state.usuarioLogado)) return;
       const novoStatus = statusAtual === "pago" ? "pendente" : "pago";
       const { error } = await sb
         .from("participantes")
@@ -1163,6 +1201,7 @@
     }
 
     async function publicarResultadoSorteio() {
+      if (!ehAdministrador(state.usuarioLogado)) return;
       const inputs = Array.from(document.querySelectorAll(".sorteio-input"));
       const nums = inputs.map(inp => parseInt(inp.value)).filter(n => n >= 1 && n <= 60);
       const unicos = Array.from(new Set(nums)).sort((a, b) => a - b);
@@ -1188,6 +1227,7 @@
     }
 
     async function limparResultadoSorteio() {
+      if (!ehAdministrador(state.usuarioLogado)) return;
       const { error } = await sb
         .from("resultado_sorteio")
         .update({ dezenas_sorteadas: [], atualizado_em: new Date().toISOString() })
@@ -1203,10 +1243,17 @@
     }
 
     function renderizarAdmin() {
-      const logado = Boolean(state.usuarioLogado);
-      document.getElementById("admin-login-box").classList.toggle("hidden", logado);
-      document.getElementById("admin-conteudo").classList.toggle("hidden", !logado);
-      if (!logado) return;
+      const logadoAdmin = ehAdministrador(state.usuarioLogado);
+      document.getElementById("admin-login-box").classList.toggle("hidden", logadoAdmin);
+      document.getElementById("admin-conteudo").classList.toggle("hidden", !logadoAdmin);
+
+      if (state.usuarioLogado && !logadoAdmin) {
+        document.getElementById("admin-aviso-nao-autorizado").classList.remove("hidden");
+      } else {
+        document.getElementById("admin-aviso-nao-autorizado").classList.add("hidden");
+      }
+
+      if (!logadoAdmin) return;
 
       document.getElementById("admin-email-label").textContent = state.usuarioLogado.email;
       document.getElementById("admin-input-pix").value = state.config.chave_pix || "";
