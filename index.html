@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bolão Mega da Virada — Gestão & Transparência</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+    .dezena-btn { transition: all 0.12s ease; }
+    .dezena-btn:active { transform: scale(0.92); }
+  </style>
+</head>
+<body class="text-slate-800 antialiased pb-16">
+
+  <!-- Barra Superior -->
+  <header class="bg-emerald-700 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-full bg-amber-400 text-emerald-950 font-extrabold flex items-center justify-center text-lg shadow">
+          🍀
+        </div>
+        <div>
+          <h1 id="header-titulo" class="font-bold text-base sm:text-lg leading-tight">Bolão Mega da Virada</h1>
+          <p class="text-xs text-emerald-100">Painel de Adesão, Minha Área e Conferência</p>
+        </div>
+      </div>
+
+      <nav class="flex flex-wrap bg-emerald-800/80 p-1 rounded-lg text-xs sm:text-sm font-medium gap-0.5">
+        <button onclick="mudarAba('participar')" id="nav-participar" class="px-3 py-1.5 rounded-md bg-white text-emerald-900 font-semibold shadow-sm transition">
+          Participar
+        </button>
+        <button onclick="mudarAba('minha-area')" id="nav-minha-area" class="px-3 py-1.5 rounded-md text-emerald-100 hover:text-white transition">
+          Minha Área
+        </button>
+        <button onclick="mudarAba('dashboard')" id="nav-dashboard" class="px-3 py-1.5 rounded-md text-emerald-100 hover:text-white transition">
+          Dashboard
+        </button>
+        <button onclick="mudarAba('admin')" id="nav-admin" class="px-3 py-1.5 rounded-md text-emerald-100 hover:text-white transition flex items-center gap-1">
+          <span>Admin</span>
+          <span class="text-[10px] bg-amber-400 text-emerald-950 px-1.5 py-0.2 rounded font-bold">PRO</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 mt-6">
+
+    <!-- Notificação Toast -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2"></div>
+
+    <!-- ===================================================================== -->
+    <!-- TELA 1: FORMULÁRIO DE ADESÃO                                          -->
+    <!-- ===================================================================== -->
+    <section id="tela-participar" class="space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <span class="inline-block text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full mb-2">
+              Adesões Abertas
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Confirme sua participação</h2>
+            <p class="text-sm text-slate-500 mt-1">Preencha seus dados ou acesse <strong>Minha Área</strong> para criar login e acompanhar só o que é seu junto ao bolão.</p>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs sm:text-sm">
+            <div class="text-amber-800 font-semibold">Chave PIX do Administrador:</div>
+            <div class="flex items-center gap-2 mt-1">
+              <code id="display-pix" class="font-mono font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-amber-200">carregando...</code>
+              <button type="button" onclick="copiarPix()" class="text-emerald-700 hover:text-emerald-800 font-semibold underline text-xs">Copiar</button>
+            </div>
+          </div>
+        </div>
+
+        <form id="form-adesao" onsubmit="enviarAdesao(event)" class="mt-6 space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Seu Nome ou Apelido *</label>
+              <input type="text" id="input-nome" required placeholder="Ex: Carlos Silva" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Você vai participar do bolão? *</label>
+              <select id="input-participa" onchange="alternarCamposParticipacao()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="sim">Sim, quero participar!</option>
+                <option value="nao">Não poderei participar desta vez</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="bloco-detalhes-aposta" class="space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Valor que irá apostar (R$) *</label>
+                <input type="number" id="input-valor" min="6" step="1" value="60" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <p class="text-xs text-slate-400 mt-1">Seu prêmio será proporcional ao valor efetivamente pago.</p>
+              </div>
+              <div class="flex items-center">
+                <label class="flex items-center gap-2.5 cursor-pointer select-none bg-slate-50 border border-slate-200 rounded-xl p-3.5 w-full">
+                  <input type="checkbox" id="check-sugerir" onchange="alternarVolanteSugestao()" class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500" checked />
+                  <span class="text-sm font-medium text-slate-700">Quero sugerir um jogo de 6 números</span>
+                </label>
+              </div>
+            </div>
+
+            <div id="container-volante" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-800">Volante de Sugestão (Escolha 6 dezenas)</h3>
+                  <p class="text-xs text-slate-500">Selecionadas: <strong id="contador-selecionadas" class="text-emerald-700">0/6</strong></p>
+                </div>
+                <div class="flex gap-2">
+                  <button type="button" onclick="palpiteSurpresinha()" class="text-xs bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold px-3 py-1.5 rounded-lg">
+                    🎲 Aleatório
+                  </button>
+                  <button type="button" onclick="limparVolante()" class="text-xs bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold px-3 py-1.5 rounded-lg">
+                    Limpar
+                  </button>
+                </div>
+              </div>
+              <div id="grid-volante" class="grid grid-cols-10 gap-1.5 sm:gap-2 max-w-md mx-auto my-3"></div>
+            </div>
+          </div>
+
+          <div class="pt-2 flex justify-end">
+            <button type="submit" id="btn-enviar-adesao" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-xl shadow-sm transition">
+              Salvar Participação
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TELA 2: MINHA ÁREA (LOGIN / CADASTRO DO PARTICIPANTE)                -->
+    <!-- ===================================================================== -->
+    <section id="tela-minha-area" class="hidden space-y-6">
+      <div id="participante-auth-box" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 max-w-md mx-auto space-y-4">
+        <div class="text-center">
+          <div class="w-12 h-12 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto text-xl mb-2">👤</div>
+          <h2 class="text-lg font-bold text-slate-900">Área Exclusiva do Participante</h2>
+          <p class="text-xs text-slate-500">Crie sua conta ou entre para ver seus dados, suas sugestões e o resumo do bolão.</p>
+        </div>
+
+        <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
+          <button type="button" id="tab-part-login" onclick="alternarModoAuthParticipante('login')" class="flex-1 py-2 rounded-lg bg-white text-slate-900 shadow-sm">
+            Já tenho conta
+          </button>
+          <button type="button" id="tab-part-cadastro" onclick="alternarModoAuthParticipante('cadastro')" class="flex-1 py-2 rounded-lg text-slate-600">
+            Criar conta
+          </button>
+        </div>
+
+        <div id="campo-nome-cadastro" class="hidden">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Seu Nome ou Apelido *</label>
+          <input type="text" id="part-input-nome" placeholder="Ex: Ana Paula" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">E-mail *</label>
+          <input type="email" id="part-input-email" placeholder="voce@exemplo.com" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Senha (mínimo 6 caracteres) *</label>
+          <input type="password" id="part-input-senha" placeholder="••••••••" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <button type="button" id="btn-submit-part-auth" onclick="executarAuthParticipante()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm transition">
+          Entrar na Minha Área
+        </button>
+      </div>
+
+      <div id="participante-painel" class="hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-emerald-900 text-white rounded-2xl px-5 py-3.5 text-xs">
+          <span>Olá, <strong id="part-nome-topo" class="text-amber-300"></strong> (<span id="part-email-topo"></span>)</span>
+          <button type="button" onclick="sairUsuarioAtual()" class="underline text-emerald-200 hover:text-white font-semibold">Sair da conta</button>
+        </div>
+
+        <!-- Informações Exclusivas do Participante -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">Exclusivo da sua conta</span>
+              <h3 class="text-lg font-bold text-slate-900 mt-1">Meu Resumo no Bolão</h3>
+            </div>
+            <span id="part-badge-pagamento" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800">Aguardando PIX</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+              <p class="text-xs text-slate-500">Meu Valor Informado</p>
+              <p id="part-meu-valor" class="text-xl font-extrabold text-slate-900 mt-0.5">R$ 0,00</p>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+              <p class="text-xs text-slate-500">Minha Cota Estimada (Pagos)</p>
+              <p id="part-minha-cota" class="text-xl font-extrabold text-emerald-700 mt-0.5">0,00%</p>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+              <p class="text-xs text-slate-500">Minhas Sugestões Enviadas</p>
+              <p id="part-qtd-sugestoes" class="text-xl font-extrabold text-slate-900 mt-0.5">0</p>
+            </div>
+          </div>
+
+          <form onsubmit="atualizarMeuPerfilBolao(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Participar?</label>
+              <select id="part-edit-participa" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="sim">Sim, vou participar</option>
+                <option value="nao">Não vou participar</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Valor da aposta (R$)</label>
+              <input type="number" id="part-edit-valor" min="0" step="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div class="flex items-end">
+              <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 px-4 rounded-xl text-sm">
+                Atualizar meu valor
+              </button>
+            </div>
+          </form>
+
+          <div>
+            <h4 class="text-sm font-bold text-slate-800 mb-2">Minhas Sugestões de 6 Dezenas</h4>
+            <div id="part-lista-sugestoes" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- Informações Comuns do Dashboard do Bolão -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full">Comum a todos os participantes</span>
+            <h3 class="text-lg font-bold text-slate-900 mt-1">Panorama Geral do Bolão</h3>
+          </div>
+          <div id="minha-area-resumo-geral" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm"></div>
+          <div id="minha-area-jogos-oficiais" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TELA 3: DASHBOARD PÚBLICO GERAL                                       -->
+    <!-- ===================================================================== -->
+    <section id="tela-dashboard" class="hidden space-y-6">
+      <div id="banner-resultado" class="hidden bg-gradient-to-r from-emerald-800 to-emerald-600 text-white rounded-2xl p-5 shadow-md">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider bg-amber-400 text-emerald-950 px-2.5 py-0.5 rounded-full">Resultado Oficial Lançado</span>
+            <h2 class="text-lg sm:text-xl font-extrabold mt-1.5">Dezenas Sorteadas na Mega da Virada</h2>
+            <p class="text-xs text-emerald-100">Os acertos nos jogos do bolão abaixo foram destacados automaticamente.</p>
+          </div>
+          <div id="lista-dezenas-sorteadas" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Arrecadado (Pago)</p>
+          <p id="kpi-arrecadado" class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-1">R$ 0,00</p>
+          <p id="kpi-prometido" class="text-[11px] text-slate-400 mt-0.5">Total prometido: R$ 0,00</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Investido em Jogos</p>
+          <p id="kpi-investido" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">R$ 0,00</p>
+          <p id="kpi-saldo" class="text-[11px] text-amber-600 font-medium mt-0.5">Saldo em caixa: R$ 0,00</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Jogos Realizados</p>
+          <p id="kpi-qtd-jogos" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">0</p>
+          <p id="kpi-combinacoes" class="text-[11px] text-slate-400 mt-0.5">0 apostas simples equiv.</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Participantes</p>
+          <p id="kpi-participantes" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">0</p>
+          <p id="kpi-pagos" class="text-[11px] text-emerald-600 font-medium mt-0.5">0 com PIX confirmado</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">Volantes Oficiais do Bolão</h3>
+            <p class="text-xs text-slate-500">Todos os jogos registrados pelo administrador com o saldo arrecadado.</p>
+          </div>
+          <span id="badge-status-bolao" class="text-xs font-bold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full">Em andamento</span>
+        </div>
+        <div id="lista-jogos-publico" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-1">Participantes e Proporção de Cotas</h3>
+        <p class="text-xs text-slate-500 mb-4">O percentual de participação é calculado automaticamente sobre o total efetivamente pago.</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
+                <th class="py-2.5 px-3">Participante</th>
+                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3 text-right">Valor</th>
+                <th class="py-2.5 px-3 text-right">Cota (%)</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-cotas-publico" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TELA 4: PAINEL DO ADMINISTRADOR                                       -->
+    <!-- ===================================================================== -->
+    <section id="tela-admin" class="hidden space-y-6">
+      <div id="admin-login-box" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 max-w-md mx-auto space-y-4">
+        <div class="text-center">
+          <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center mx-auto text-xl mb-2">🔒</div>
+          <h2 class="text-lg font-bold text-slate-900">Acesso Restrito ao Administrador</h2>
+          <p class="text-xs text-slate-500">Use o e-mail e senha cadastrados no Supabase Auth.</p>
+        </div>
+        <input type="email" id="input-email-admin" placeholder="admin@exemplo.com" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <input type="password" id="input-senha-admin" placeholder="Sua senha" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <button type="button" onclick="autenticarAdmin()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-sm transition">
+          Entrar no Painel
+        </button>
+      </div>
+
+      <div id="admin-conteudo" class="hidden space-y-6">
+        <div class="flex items-center justify-between bg-slate-900 text-white rounded-2xl px-5 py-3.5 text-xs">
+          <span>Sessão ativa: <strong id="admin-email-label" class="text-amber-300"></strong></span>
+          <button type="button" onclick="sairUsuarioAtual()" class="underline text-slate-300 hover:text-white font-semibold">Sair</button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Configuração da Tabela Caixa</h3>
+            <p class="text-xs text-slate-500">Base atual: <strong>R$ 6,00</strong> por aposta simples (6 números) até R$ 232.560,00 (20 números).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-1.5">
+              <label class="text-xs font-semibold text-slate-600">PIX:</label>
+              <input type="text" id="admin-input-pix" class="w-44 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
+            </div>
+            <div class="flex items-center gap-1.5">
+              <label class="text-xs font-semibold text-slate-600">Aposta 6 dez. (R$):</label>
+              <input type="number" id="admin-valor-base" step="0.50" min="1" value="6.00" class="w-24 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-bold text-right" />
+            </div>
+            <button type="button" onclick="salvarConfiguracoesAdmin()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3 py-2 rounded-lg">
+              Salvar
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-bold text-slate-900">Gerador de Jogos (Surpresinha)</h3>
+              <span id="admin-saldo-disponivel" class="text-xs font-bold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full">Saldo: R$ 0,00</span>
+            </div>
+            <p class="text-xs text-slate-500">Escolha quantos volantes gerar e a quantidade de dezenas (6 a 20).</p>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Dezenas por jogo</label>
+                <select id="admin-qtd-dezenas" onchange="atualizarSimulacaoCusto()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Quantidade de jogos</label>
+                <input type="number" id="admin-qtd-jogos" min="1" max="50" value="1" oninput="atualizarSimulacaoCusto()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              </div>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between text-xs">
+              <span class="text-slate-600">Custo total desta geração:</span>
+              <strong id="admin-custo-previsto" class="text-sm text-slate-900">R$ 6,00</strong>
+            </div>
+
+            <button type="button" onclick="gerarJogosAleatoriosAdmin()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm transition">
+              ⚡ Gerar e Salvar no Supabase
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Lançar Resultado Oficial da Caixa</h3>
+              <p class="text-xs text-slate-500">Insira as 6 dezenas sorteadas para atualizar o dashboard em tempo real.</p>
+            </div>
+
+            <div class="grid grid-cols-6 gap-2">
+              <input type="number" min="1" max="60" placeholder="01" class="sorteio-input w-full text-center font-bold border border-slate-300 rounded-xl py-2.5 text-sm" />
+              <input type="number" min="1" max="60" placeholder="02" class="sorteio-input w-full text-center font-bold border border-slate-300 rounded-xl py-2.5 text-sm" />
+              <input type="number" min="1" max="60" placeholder="03" class="sorteio-input w-full text-center font-bold border border-slate-300 rounded-xl py-2.5 text-sm" />
+              <input type="number" min="1" max="60" placeholder="04" class="sorteio-input w-full text-center font-bold border border-slate-300 rounded-xl py-2.5 text-sm" />
+              <input type="number" min="1" max="60" placeholder="05" class="sorteio-input w-full text-center font-bold border border-slate-300 rounded-xl py-2.5 text-sm" />
+              <input type="number" min="1" max="60" placeholder="06" class="sorteio-input w-full text-center font-bold border border-slate-300 rounded-xl py-2.5 text-sm" />
+            </div>
+
+            <div class="flex gap-2 pt-2">
+              <button type="button" onclick="publicarResultadoSorteio()" class="flex-1 bg-amber-500 hover:bg-amber-600 text-emerald-950 font-extrabold py-2.5 rounded-xl text-sm shadow-sm transition">
+                🏆 Publicar Resultado
+              </button>
+              <button type="button" onclick="limparResultadoSorteio()" class="px-3 py-2.5 border border-slate-300 hover:bg-slate-100 rounded-xl text-xs font-semibold text-slate-600">
+                Limpar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <h3 class="text-base font-bold text-slate-900 mb-1">Sugestões de Jogos Enviadas</h3>
+          <p class="text-xs text-slate-500 mb-4">Aprove palpites dos participantes para transformá-los em jogos oficiais do bolão.</p>
+          <div id="admin-lista-sugestoes" class="space-y-2.5"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <h3 class="text-base font-bold text-slate-900 mb-1">Controle de Participantes e Pagamentos</h3>
+          <p class="text-xs text-slate-500 mb-4">Confirme o recebimento do PIX para liberar o saldo no caixa do bolão.</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
+                  <th class="py-2.5 px-3">Nome</th>
+                  <th class="py-2.5 px-3">Adesão</th>
+                  <th class="py-2.5 px-3">Valor</th>
+                  <th class="py-2.5 px-3">Pagamento</th>
+                  <th class="py-2.5 px-3 text-right">Ação</th>
+                </tr>
+              </thead>
+              <tbody id="admin-tabela-participantes" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // CONFIGURAÇÃO DO SUPABASE
+    // =========================================================================
+    const SUPABASE_URL = "https://SEU-PROJETO.supabase.co";
+    const SUPABASE_KEY = "SUA-CHAVE-ANON-PUBLICA";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const COMBINACOES_MEGA = {
+      6: 1, 7: 7, 8: 28, 9: 84, 10: 210,
+      11: 462, 12: 924, 13: 1716, 14: 3003, 15: 5005,
+      16: 8008, 17: 12376, 18: 18564, 19: 27132, 20: 38760
+    };
+
+    let state = {
+      config: { id: 1, titulo: "Bolão Mega da Virada", valor_aposta_simples: 6.00, chave_pix: "", status_bolao: "aberto" },
+      participantes: [],
+      sugestoes: [],
+      jogosOficiais: [],
+      resultadoSorteio: [],
+      usuarioLogado: null
+    };
+
+    let dezenasSelecionadasVolante = [];
+    let modoAuthParticipante = "login";
+
+    function formatarMoeda(valor) {
+      return Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function mostrarToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 3400);
+    }
+
+    // =========================================================================
+    // DADOS E REALTIME
+    // =========================================================================
+    async function carregarDadosSupabase() {
+      const [cfgRes, partRes, sugRes, jogosRes, resSorteio] = await Promise.all([
+        sb.from("configuracoes_bolao").select("*").eq("id", 1).single(),
+        sb.from("participantes").select("*").order("criado_em", { ascending: true }),
+        sb.from("sugestoes_jogos").select("*, participantes(nome, user_id)").order("criado_em", { ascending: false }),
+        sb.from("jogos_oficiais").select("*").order("criado_em", { ascending: true }),
+        sb.from("resultado_sorteio").select("*").eq("id", 1).single()
+      ]);
+
+      if (!cfgRes.error && cfgRes.data) {
+        state.config = { ...cfgRes.data, valor_aposta_simples: Number(cfgRes.data.valor_aposta_simples || 6.00) };
+      }
+      if (!partRes.error && partRes.data) state.participantes = partRes.data;
+      if (!sugRes.error && sugRes.data) state.sugestoes = sugRes.data;
+      if (!jogosRes.error && jogosRes.data) state.jogosOficiais = jogosRes.data;
+      if (!resSorteio.error && resSorteio.data) {
+        state.resultadoSorteio = Array.isArray(resSorteio.data.dezenas_sorteadas) ? resSorteio.data.dezenas_sorteadas : [];
+      }
+
+      popularSelectDezenasAdmin();
+      renderizarTudo();
+    }
+
+    async function verificarSessao() {
+      const { data } = await sb.auth.getSession();
+      state.usuarioLogado = data?.session?.user || null;
+      renderizarMinhaArea();
+      renderizarAdmin();
+    }
+
+    function assinarRealtime() {
+      sb.channel("bolao-realtime")
+        .on("postgres_changes", { event: "*", schema: "public" }, () => {
+          carregarDadosSupabase();
+        })
+        .subscribe();
+    }
+
+    // =========================================================================
+    // NAVEGAÇÃO
+    // =========================================================================
+    function mudarAba(aba) {
+      ["participar", "minha-area", "dashboard", "admin"].forEach(nome => {
+        document.getElementById(`tela-${nome}`).classList.toggle("hidden", nome !== aba);
+        const btn = document.getElementById(`nav-${nome}`);
+        if (nome === aba) {
+          btn.classList.add("bg-white", "text-emerald-900", "font-semibold", "shadow-sm");
+          btn.classList.remove("text-emerald-100");
+        } else {
+          btn.classList.remove("bg-white", "text-emerald-900", "font-semibold", "shadow-sm");
+          btn.classList.add("text-emerald-100");
+        }
+      });
+      renderizarTudo();
+    }
+
+    // =========================================================================
+    // TELA 1: ADESÃO
+    // =========================================================================
+    function construirVolante() {
+      const grid = document.getElementById("grid-volante");
+      grid.innerHTML = "";
+      for (let i = 1; i <= 60; i++) {
+        const selecionada = dezenasSelecionadasVolante.includes(i);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = pad2(i);
+        btn.className = `dezena-btn h-8 sm:h-9 rounded-full text-xs font-bold border ${
+          selecionada
+            ? "bg-emerald-600 text-white border-emerald-700 shadow-sm"
+            : "bg-white text-slate-700 border-slate-300 hover:border-emerald-500"
+        }`;
+        btn.onclick = () => toggleDezenaVolante(i);
+        grid.appendChild(btn);
+      }
+      document.getElementById("contador-selecionadas").textContent = `${dezenasSelecionadasVolante.length}/6`;
+    }
+
+    function toggleDezenaVolante(num) {
+      if (dezenasSelecionadasVolante.includes(num)) {
+        dezenasSelecionadasVolante = dezenasSelecionadasVolante.filter(n => n !== num);
+      } else {
+        if (dezenasSelecionadasVolante.length >= 6) {
+          mostrarToast("⚠️ Você já escolheu as 6 dezenas da sugestão.");
+          return;
+        }
+        dezenasSelecionadasVolante.push(num);
+        dezenasSelecionadasVolante.sort((a, b) => a - b);
+      }
+      construirVolante();
+    }
+
+    function gerarDezenasAleatorias(qtd) {
+      const set = new Set();
+      while (set.size < qtd) {
+        set.add(Math.floor(Math.random() * 60) + 1);
+      }
+      return Array.from(set).sort((a, b) => a - b);
+    }
+
+    function palpiteSurpresinha() {
+      dezenasSelecionadasVolante = gerarDezenasAleatorias(6);
+      construirVolante();
+    }
+
+    function limparVolante() {
+      dezenasSelecionadasVolante = [];
+      construirVolante();
+    }
+
+    function alternarCamposParticipacao() {
+      const vaiParticipar = document.getElementById("input-participa").value === "sim";
+      document.getElementById("bloco-detalhes-aposta").classList.toggle("hidden", !vaiParticipar);
+    }
+
+    function alternarVolanteSugestao() {
+      const ativo = document.getElementById("check-sugerir").checked;
+      document.getElementById("container-volante").classList.toggle("hidden", !ativo);
+    }
+
+    function copiarPix() {
+      navigator.clipboard.writeText(state.config.chave_pix || "");
+      mostrarToast("📋 Chave PIX copiada!");
+    }
+
+    async function enviarAdesao(e) {
+      e.preventDefault();
+      const btn = document.getElementById("btn-enviar-adesao");
+      const nome = document.getElementById("input-nome").value.trim();
+      const participa = document.getElementById("input-participa").value === "sim";
+      const valor = participa ? parseFloat(document.getElementById("input-valor").value) || 0 : 0;
+      const querSugerir = participa && document.getElementById("check-sugerir").checked;
+
+      if (querSugerir && dezenasSelecionadasVolante.length !== 6) {
+        mostrarToast("⚠️ Selecione exatamente 6 dezenas no volante ou desmarque a sugestão.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Salvando...";
+
+      const payloadPart = {
+        nome,
+        vai_participar: participa,
+        valor_prometido: valor,
+        status_pagamento: "pendente"
+      };
+      if (state.usuarioLogado) {
+        payloadPart.user_id = state.usuarioLogado.id;
+      }
+
+      const { data: partInserido, error: partErr } = await sb
+        .from("participantes")
+        .insert(payloadPart)
+        .select()
+        .single();
+
+      if (partErr) {
+        btn.disabled = false;
+        btn.textContent = "Salvar Participação";
+        mostrarToast("❌ Erro ao salvar participação: " + partErr.message);
+        return;
+      }
+
+      if (querSugerir && partInserido) {
+        const { error: sugErr } = await sb.from("sugestoes_jogos").insert({
+          participante_id: partInserido.id,
+          dezenas: [...dezenasSelecionadasVolante],
+          aprovada_pelo_admin: false
+        });
+        if (sugErr) {
+          mostrarToast("⚠️ Participação salva, mas houve erro na sugestão: " + sugErr.message);
+        }
+      }
+
+      btn.disabled = false;
+      btn.textContent = "Salvar Participação";
+      document.getElementById("form-adesao").reset();
+      dezenasSelecionadasVolante = [];
+      alternarCamposParticipacao();
+      alternarVolanteSugestao();
+      await carregarDadosSupabase();
+      mostrarToast("✅ Participação salva com sucesso!");
+      mudarAba("dashboard");
+    }
+
+    // =========================================================================
+    // TELA 2: MINHA ÁREA DO PARTICIPANTE
+    // =========================================================================
+    function alternarModoAuthParticipante(modo) {
+      modoAuthParticipante = modo;
+      const isCadastro = modo === "cadastro";
+      document.getElementById("campo-nome-cadastro").classList.toggle("hidden", !isCadastro);
+      document.getElementById("btn-submit-part-auth").textContent = isCadastro ? "Criar minha conta" : "Entrar na Minha Área";
+      document.getElementById("tab-part-login").className = isCadastro
+        ? "flex-1 py-2 rounded-lg text-slate-600"
+        : "flex-1 py-2 rounded-lg bg-white text-slate-900 shadow-sm";
+      document.getElementById("tab-part-cadastro").className = isCadastro
+        ? "flex-1 py-2 rounded-lg bg-white text-slate-900 shadow-sm"
+        : "flex-1 py-2 rounded-lg text-slate-600";
+    }
+
+    async function executarAuthParticipante() {
+      const email = document.getElementById("part-input-email").value.trim();
+      const password = document.getElementById("part-input-senha").value;
+      const nome = document.getElementById("part-input-nome").value.trim();
+
+      if (!email || !password) {
+        mostrarToast("⚠️ Preencha e-mail e senha.");
+        return;
+      }
+
+      if (modoAuthParticipante === "cadastro") {
+        if (!nome) {
+          mostrarToast("⚠️ Informe seu nome ou apelido para criar a conta.");
+          return;
+        }
+        const { data, error } = await sb.auth.signUp({ email, password });
+        if (error) {
+          mostrarToast("❌ Erro ao criar conta: " + error.message);
+          return;
+        }
+        const novoUser = data?.user;
+        if (novoUser) {
+          await sb.from("participantes").insert({
+            nome,
+            vai_participar: true,
+            valor_prometido: Number(state.config.valor_aposta_simples || 6.00),
+            status_pagamento: "pendente",
+            user_id: novoUser.id
+          });
+        }
+        state.usuarioLogado = data?.session?.user || novoUser || null;
+        await carregarDadosSupabase();
+        renderizarMinhaArea();
+        mostrarToast("✅ Conta criada! Se o Supabase exigir confirmação de e-mail, confira sua caixa de entrada.");
+        return;
+      }
+
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        mostrarToast("❌ Erro ao entrar: " + error.message);
+        return;
+      }
+      state.usuarioLogado = data.user;
+      await carregarDadosSupabase();
+      renderizarMinhaArea();
+      mostrarToast("👋 Bem-vindo à sua área!");
+    }
+
+    async function atualizarMeuPerfilBolao(e) {
+      e.preventDefault();
+      if (!state.usuarioLogado) return;
+      const participa = document.getElementById("part-edit-participa").value === "sim";
+      const valor = participa ? parseFloat(document.getElementById("part-edit-valor").value) || 0 : 0;
+
+      const meuRegistro = state.participantes.find(p => p.user_id === state.usuarioLogado.id);
+      if (meuRegistro) {
+        const { error } = await sb
+          .from("participantes")
+          .update({ vai_participar: participa, valor_prometido: valor })
+          .eq("id", meuRegistro.id);
+        if (error) {
+          mostrarToast("❌ Erro ao atualizar: " + error.message);
+          return;
+        }
+      } else {
+        const nomePadrao = state.usuarioLogado.email.split("@")[0];
+        const { error } = await sb.from("participantes").insert({
+          nome: nomePadrao,
+          vai_participar: participa,
+          valor_prometido: valor,
+          status_pagamento: "pendente",
+          user_id: state.usuarioLogado.id
+        });
+        if (error) {
+          mostrarToast("❌ Erro ao salvar perfil: " + error.message);
+          return;
+        }
+      }
+
+      await carregarDadosSupabase();
+      mostrarToast("✅ Seu valor no bolão foi atualizado!");
+    }
+
+    function renderizarMinhaArea() {
+      const logado = Boolean(state.usuarioLogado);
+      document.getElementById("participante-auth-box").classList.toggle("hidden", logado);
+      document.getElementById("participante-painel").classList.toggle("hidden", !logado);
+      if (!logado) return;
+
+      const resumo = calcularResumoFinanceiro();
+      const meuRegistro = state.participantes.find(p => p.user_id === state.usuarioLogado.id);
+      const nomeExibido = meuRegistro?.nome || state.usuarioLogado.email.split("@")[0];
+      const meuValor = meuRegistro && meuRegistro.vai_participar ? Number(meuRegistro.valor_prometido || 0) : 0;
+      const estaPago = meuRegistro?.status_pagamento === "pago";
+      const minhaCota = estaPago && resumo.totalArrecadado > 0
+        ? ((meuValor / resumo.totalArrecadado) * 100).toFixed(2)
+        : "0.00";
+
+      const minhasSugestoes = meuRegistro
+        ? state.sugestoes.filter(s => s.participante_id === meuRegistro.id)
+        : [];
+
+      document.getElementById("part-nome-topo").textContent = nomeExibido;
+      document.getElementById("part-email-topo").textContent = state.usuarioLogado.email;
+      document.getElementById("part-meu-valor").textContent = formatarMoeda(meuValor);
+      document.getElementById("part-minha-cota").textContent = `${minhaCota}%`;
+      document.getElementById("part-qtd-sugestoes").textContent = minhasSugestoes.length;
+
+      const badge = document.getElementById("part-badge-pagamento");
+      if (estaPago) {
+        badge.textContent = "✓ PIX Confirmado";
+        badge.className = "text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800";
+      } else {
+        badge.textContent = "Aguardando PIX";
+        badge.className = "text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800";
+      }
+
+      document.getElementById("part-edit-participa").value = meuRegistro?.vai_participar === false ? "nao" : "sim";
+      document.getElementById("part-edit-valor").value = meuValor;
+
+      const listaSug = document.getElementById("part-lista-sugestoes");
+      if (minhasSugestoes.length === 0) {
+        listaSug.innerHTML = `<p class="text-xs text-slate-400">Nenhuma sugestão vinculada à sua conta ainda. Você pode enviar uma na aba Participar.</p>`;
+      } else {
+        listaSug.innerHTML = minhasSugestoes.map(s => `
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-slate-50">
+            <div class="flex gap-1.5">
+              ${s.dezenas.map(d => `<span class="px-2.5 py-1 rounded-full bg-white border border-slate-300 text-xs font-bold">${pad2(d)}</span>`).join("")}
+            </div>
+            <span class="text-xs font-bold ${s.aprovada_pelo_admin ? "text-emerald-700" : "text-slate-500"}">
+              ${s.aprovada_pelo_admin ? "✓ Incluída nos jogos oficiais" : "Aguardando aprovação do admin"}
+            </span>
+          </div>
+        `).join("");
+      }
+
+      // Resumo comum a todos na Minha Área
+      document.getElementById("minha-area-resumo-geral").innerHTML = `
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <p class="text-xs text-slate-500">Arrecadado (Pago)</p>
+          <p class="font-extrabold text-emerald-700 text-base">${formatarMoeda(resumo.totalArrecadado)}</p>
+        </div>
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <p class="text-xs text-slate-500">Jogos Oficiais</p>
+          <p class="font-extrabold text-slate-900 text-base">${state.jogosOficiais.length}</p>
+        </div>
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <p class="text-xs text-slate-500">Participantes</p>
+          <p class="font-extrabold text-slate-900 text-base">${resumo.ativos.length}</p>
+        </div>
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <p class="text-xs text-slate-500">Saldo em Caixa</p>
+          <p class="font-extrabold text-amber-700 text-base">${formatarMoeda(resumo.saldoCaixa)}</p>
+        </div>
+      `;
+
+      document.getElementById("minha-area-jogos-oficiais").innerHTML = montarHtmlJogosOficiais();
+    }
+
+    // =========================================================================
+    // TELA 3: DASHBOARD PÚBLICO GERAL
+    // =========================================================================
+    function calcularResumoFinanceiro() {
+      const ativos = state.participantes.filter(p => p.vai_participar);
+      const pagos = ativos.filter(p => p.status_pagamento === "pago");
+      const totalPrometido = ativos.reduce((acc, p) => acc + Number(p.valor_prometido || 0), 0);
+      const totalArrecadado = pagos.reduce((acc, p) => acc + Number(p.valor_prometido || 0), 0);
+      const totalInvestido = state.jogosOficiais.reduce((acc, j) => acc + Number(j.custo_jogo || 0), 0);
+      const saldoCaixa = totalArrecadado - totalInvestido;
+      const totalCombinacoes = state.jogosOficiais.reduce((acc, j) => acc + (COMBINACOES_MEGA[j.dezenas.length] || 1), 0);
+
+      return { ativos, pagos, totalPrometido, totalArrecadado, totalInvestido, saldoCaixa, totalCombinacoes };
+    }
+
+    function montarHtmlJogosOficiais() {
+      if (state.jogosOficiais.length === 0) {
+        return `<p class="text-sm text-slate-400 col-span-2">Nenhum jogo oficial registrado ainda.</p>`;
+      }
+      const temSorteio = state.resultadoSorteio.length === 6;
+      return state.jogosOficiais.map((jogo, idx) => {
+        const acertos = temSorteio ? jogo.dezenas.filter(d => state.resultadoSorteio.includes(d)).length : 0;
+        let badgePremio = "";
+        if (temSorteio) {
+          if (acertos === 6) badgePremio = `<span class="text-xs font-extrabold bg-amber-400 text-emerald-950 px-2 py-0.5 rounded-full">🎉 SENA (6 acertos)!</span>`;
+          else if (acertos === 5) badgePremio = `<span class="text-xs font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-full">⭐ QUINA (5 acertos)!</span>`;
+          else if (acertos === 4) badgePremio = `<span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">✨ QUADRA (4 acertos)!</span>`;
+          else badgePremio = `<span class="text-xs text-slate-500 font-medium">${acertos} acerto(s)</span>`;
+        }
+
+        const bolinhas = jogo.dezenas.map(d => {
+          const acertou = temSorteio && state.resultadoSorteio.includes(d);
+          return `<span class="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center ${
+            acertou ? "bg-emerald-600 text-white ring-2 ring-amber-400 scale-105" : "bg-slate-100 text-slate-800"
+          }">${pad2(d)}</span>`;
+        }).join("");
+
+        return `
+          <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/60 flex flex-col justify-between gap-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-700">Jogo #${pad2(idx + 1)} • ${jogo.dezenas.length} dezenas</span>
+              <span class="text-slate-400">${jogo.origem}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">${bolinhas}</div>
+            <div class="flex items-center justify-between pt-1 border-t border-slate-200/70 text-xs">
+              <span class="text-slate-500">Custo: <strong>${formatarMoeda(jogo.custo_jogo)}</strong></span>
+              ${badgePremio}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderizarDashboard() {
+      const resumo = calcularResumoFinanceiro();
+
+      document.getElementById("kpi-arrecadado").textContent = formatarMoeda(resumo.totalArrecadado);
+      document.getElementById("kpi-prometido").textContent = `Total prometido: ${formatarMoeda(resumo.totalPrometido)}`;
+      document.getElementById("kpi-investido").textContent = formatarMoeda(resumo.totalInvestido);
+      document.getElementById("kpi-saldo").textContent = `Saldo em caixa: ${formatarMoeda(resumo.saldoCaixa)}`;
+      document.getElementById("kpi-qtd-jogos").textContent = state.jogosOficiais.length;
+      document.getElementById("kpi-combinacoes").textContent = `${resumo.totalCombinacoes} apostas simples equiv.`;
+      document.getElementById("kpi-participantes").textContent = resumo.ativos.length;
+      document.getElementById("kpi-pagos").textContent = `${resumo.pagos.length} com PIX confirmado`;
+
+      const temSorteio = state.resultadoSorteio.length === 6;
+      const banner = document.getElementById("banner-resultado");
+      banner.classList.toggle("hidden", !temSorteio);
+      if (temSorteio) {
+        document.getElementById("lista-dezenas-sorteadas").innerHTML = state.resultadoSorteio
+          .map(d => `<span class="w-9 h-9 rounded-full bg-amber-400 text-emerald-950 font-extrabold text-sm flex items-center justify-center shadow">${pad2(d)}</span>`)
+          .join("");
+      }
+
+      document.getElementById("lista-jogos-publico").innerHTML = montarHtmlJogosOficiais();
+
+      const tbody = document.getElementById("tabela-cotas-publico");
+      tbody.innerHTML = resumo.ativos.map(p => {
+        const pago = p.status_pagamento === "pago";
+        const valor = Number(p.valor_prometido || 0);
+        const cota = pago && resumo.totalArrecadado > 0 ? ((valor / resumo.totalArrecadado) * 100).toFixed(2) : "0.00";
+        return `
+          <tr>
+            <td class="py-2.5 px-3 font-medium text-slate-800">${p.nome}</td>
+            <td class="py-2.5 px-3">
+              ${pago
+                ? `<span class="text-xs font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Pago</span>`
+                : `<span class="text-xs font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Aguardando PIX</span>`}
+            </td>
+            <td class="py-2.5 px-3 text-right font-medium">${formatarMoeda(valor)}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-emerald-700">${cota}%</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // TELA 4: PAINEL ADMINISTRATIVO
+    // =========================================================================
+    async function autenticarAdmin() {
+      const email = document.getElementById("input-email-admin").value.trim();
+      const password = document.getElementById("input-senha-admin").value;
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        mostrarToast("❌ Falha no login: " + error.message);
+        return;
+      }
+      state.usuarioLogado = data.user;
+      renderizarMinhaArea();
+      renderizarAdmin();
+      mostrarToast("🔓 Login realizado!");
+    }
+
+    async function sairUsuarioAtual() {
+      await sb.auth.signOut();
+      state.usuarioLogado = null;
+      renderizarMinhaArea();
+      renderizarAdmin();
+      mostrarToast("Sessão encerrada.");
+    }
+
+    function popularSelectDezenasAdmin() {
+      const sel = document.getElementById("admin-qtd-dezenas");
+      const valorBase = Number(state.config.valor_aposta_simples || 6.00);
+      const anterior = sel.value || "6";
+      sel.innerHTML = Object.keys(COMBINACOES_MEGA).map(dez => {
+        const custo = COMBINACOES_MEGA[dez] * valorBase;
+        return `<option value="${dez}">${dez} dezenas (${formatarMoeda(custo)})</option>`;
+      }).join("");
+      sel.value = anterior;
+      atualizarSimulacaoCusto();
+    }
+
+    function atualizarSimulacaoCusto() {
+      const valorBase = Number(state.config.valor_aposta_simples || 6.00);
+      const dez = parseInt(document.getElementById("admin-qtd-dezenas").value) || 6;
+      const qtd = parseInt(document.getElementById("admin-qtd-jogos").value) || 1;
+      const total = COMBINACOES_MEGA[dez] * valorBase * qtd;
+      document.getElementById("admin-custo-previsto").textContent = formatarMoeda(total);
+    }
+
+    async function salvarConfiguracoesAdmin() {
+      const pix = document.getElementById("admin-input-pix").value.trim();
+      const valorBase = parseFloat(document.getElementById("admin-valor-base").value) || 6.00;
+      const { error } = await sb
+        .from("configuracoes_bolao")
+        .update({ chave_pix: pix, valor_aposta_simples: valorBase })
+        .eq("id", 1);
+
+      if (error) {
+        mostrarToast("❌ Erro ao salvar configurações: " + error.message);
+        return;
+      }
+      await carregarDadosSupabase();
+      mostrarToast("✅ Configurações atualizadas!");
+    }
+
+    async function gerarJogosAleatoriosAdmin() {
+      const valorBase = Number(state.config.valor_aposta_simples || 6.00);
+      const dez = parseInt(document.getElementById("admin-qtd-dezenas").value);
+      const qtd = parseInt(document.getElementById("admin-qtd-jogos").value) || 1;
+      const custoUnitario = COMBINACOES_MEGA[dez] * valorBase;
+      const custoTotal = custoUnitario * qtd;
+      const resumo = calcularResumoFinanceiro();
+
+      if (custoTotal > resumo.saldoCaixa) {
+        mostrarToast(`⚠️ Saldo insuficiente! Disponível: ${formatarMoeda(resumo.saldoCaixa)}`);
+        return;
+      }
+
+      const novosJogos = Array.from({ length: qtd }, () => ({
+        dezenas: gerarDezenasAleatorias(dez),
+        quantidade_dezenas: dez,
+        custo_jogo: custoUnitario,
+        origem: "aleatorio_admin",
+        registrado_na_loterica: false
+      }));
+
+      const { error } = await sb.from("jogos_oficiais").insert(novosJogos);
+      if (error) {
+        mostrarToast("❌ Erro ao gerar jogos: " + error.message);
+        return;
+      }
+
+      await carregarDadosSupabase();
+      mostrarToast(`⚡ ${qtd} jogo(s) de ${dez} dezenas salvo(s)!`);
+    }
+
+    async function aprovarSugestao(sugId) {
+      const sug = state.sugestoes.find(s => s.id === sugId);
+      if (!sug || sug.aprovada_pelo_admin) return;
+      const valorBase = Number(state.config.valor_aposta_simples || 6.00);
+      const resumo = calcularResumoFinanceiro();
+
+      if (valorBase > resumo.saldoCaixa) {
+        mostrarToast("⚠️ Saldo em caixa insuficiente para registrar esta sugestão.");
+        return;
+      }
+
+      const { error: insertErr } = await sb.from("jogos_oficiais").insert({
+        dezenas: sug.dezenas,
+        quantidade_dezenas: sug.dezenas.length,
+        custo_jogo: valorBase,
+        origem: "sugestao",
+        registrado_na_loterica: false
+      });
+
+      if (insertErr) {
+        mostrarToast("❌ Erro ao criar jogo: " + insertErr.message);
+        return;
+      }
+
+      await sb.from("sugestoes_jogos").update({ aprovada_pelo_admin: true }).eq("id", sugId);
+      await carregarDadosSupabase();
+      mostrarToast("✅ Sugestão aprovada e salva como jogo oficial!");
+    }
+
+    async function alternarPagamento(partId, statusAtual) {
+      const novoStatus = statusAtual === "pago" ? "pendente" : "pago";
+      const { error } = await sb
+        .from("participantes")
+        .update({ status_pagamento: novoStatus })
+        .eq("id", partId);
+
+      if (error) {
+        mostrarToast("❌ Erro ao atualizar pagamento: " + error.message);
+        return;
+      }
+      await carregarDadosSupabase();
+    }
+
+    async function publicarResultadoSorteio() {
+      const inputs = Array.from(document.querySelectorAll(".sorteio-input"));
+      const nums = inputs.map(inp => parseInt(inp.value)).filter(n => n >= 1 && n <= 60);
+      const unicos = Array.from(new Set(nums)).sort((a, b) => a - b);
+
+      if (unicos.length !== 6) {
+        mostrarToast("⚠️ Informe 6 dezenas válidas e diferentes entre 01 e 60.");
+        return;
+      }
+
+      const { error } = await sb
+        .from("resultado_sorteio")
+        .update({ dezenas_sorteadas: unicos, atualizado_em: new Date().toISOString() })
+        .eq("id", 1);
+
+      if (error) {
+        mostrarToast("❌ Erro ao publicar resultado: " + error.message);
+        return;
+      }
+
+      await carregarDadosSupabase();
+      mostrarToast("🏆 Resultado publicado!");
+      mudarAba("dashboard");
+    }
+
+    async function limparResultadoSorteio() {
+      const { error } = await sb
+        .from("resultado_sorteio")
+        .update({ dezenas_sorteadas: [], atualizado_em: new Date().toISOString() })
+        .eq("id", 1);
+
+      if (error) {
+        mostrarToast("❌ Erro ao limpar resultado: " + error.message);
+        return;
+      }
+      document.querySelectorAll(".sorteio-input").forEach(inp => inp.value = "");
+      await carregarDadosSupabase();
+      mostrarToast("Resultado removido.");
+    }
+
+    function renderizarAdmin() {
+      const logado = Boolean(state.usuarioLogado);
+      document.getElementById("admin-login-box").classList.toggle("hidden", logado);
+      document.getElementById("admin-conteudo").classList.toggle("hidden", !logado);
+      if (!logado) return;
+
+      document.getElementById("admin-email-label").textContent = state.usuarioLogado.email;
+      document.getElementById("admin-input-pix").value = state.config.chave_pix || "";
+      document.getElementById("admin-valor-base").value = Number(state.config.valor_aposta_simples || 6.00).toFixed(2);
+
+      const resumo = calcularResumoFinanceiro();
+      document.getElementById("admin-saldo-disponivel").textContent = `Saldo: ${formatarMoeda(resumo.saldoCaixa)}`;
+      const valorBase = Number(state.config.valor_aposta_simples || 6.00);
+
+      const listaSug = document.getElementById("admin-lista-sugestoes");
+      if (state.sugestoes.length === 0) {
+        listaSug.innerHTML = `<p class="text-xs text-slate-400">Nenhuma sugestão recebida ainda.</p>`;
+      } else {
+        listaSug.innerHTML = state.sugestoes.map(s => {
+          const autorNome = s.participantes?.nome || "Convidado";
+          return `
+            <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50">
+              <div>
+                <span class="text-xs font-bold text-slate-700">${autorNome}</span>
+                <div class="flex gap-1.5 mt-1">
+                  ${s.dezenas.map(d => `<span class="px-2 py-0.5 rounded bg-white border border-slate-300 text-xs font-bold">${pad2(d)}</span>`).join("")}
+                </div>
+              </div>
+              ${s.aprovada_pelo_admin
+                ? `<span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-lg">✓ Já incluída</span>`
+                : `<button type="button" onclick="aprovarSugestao('${s.id}')" class="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg">Aprovar (${formatarMoeda(valorBase)})</button>`}
+            </div>
+          `;
+        }).join("");
+      }
+
+      const tbodyAdmin = document.getElementById("admin-tabela-participantes");
+      tbodyAdmin.innerHTML = state.participantes.map(p => {
+        const pago = p.status_pagamento === "pago";
+        return `
+          <tr>
+            <td class="py-2.5 px-3 font-medium">${p.nome}</td>
+            <td class="py-2.5 px-3 text-xs">${p.vai_participar ? "Sim" : "Não vai"}</td>
+            <td class="py-2.5 px-3 font-semibold">${formatarMoeda(p.valor_prometido)}</td>
+            <td class="py-2.5 px-3">
+              ${!p.vai_participar ? "-" : pago
+                ? `<span class="text-xs font-bold text-emerald-700">Pago</span>`
+                : `<span class="text-xs font-bold text-amber-600">Pendente</span>`}
+            </td>
+            <td class="py-2.5 px-3 text-right">
+              ${p.vai_participar
+                ? `<button type="button" onclick="alternarPagamento('${p.id}', '${p.status_pagamento}')" class="text-xs font-semibold px-2.5 py-1 rounded-lg border ${
+                    pago ? "border-slate-300 text-slate-600 hover:bg-slate-100" : "border-emerald-600 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                  }">${pago ? "Desfazer" : "Confirmar PIX"}</button>`
+                : ""}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderizarTudo() {
+      document.getElementById("header-titulo").textContent = state.config.titulo || "Bolão Mega da Virada";
+      document.getElementById("display-pix").textContent = state.config.chave_pix || "não informada";
+      construirVolante();
+      renderizarDashboard();
+      renderizarMinhaArea();
+      renderizarAdmin();
+    }
+
+    (async function init() {
+      popularSelectDezenasAdmin();
+      renderizarTudo();
+      await verificarSessao();
+      await carregarDadosSupabase();
+      assinarRealtime();
+    })();
+  </script>
+</body>
+</html>
