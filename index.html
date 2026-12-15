@@ -62,7 +62,7 @@
               Adesões Abertas
             </span>
             <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Confirme sua participação</h2>
-            <p class="text-sm text-slate-500 mt-1">Preencha seus dados ou acesse <strong>Minha Área</strong> para criar login e acompanhar só o que é seu junto ao bolão.</p>
+            <p class="text-sm text-slate-500 mt-1">Para participar, é obrigatório criar ou acessar sua conta para acompanhar sua área exclusiva.</p>
           </div>
           <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs sm:text-sm">
             <div class="text-amber-800 font-semibold">Chave PIX do Administrador:</div>
@@ -90,6 +90,28 @@
           </div>
 
           <div id="bloco-detalhes-aposta" class="space-y-5">
+            <!-- Cadastro Obrigatório da Conta do Participante -->
+            <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 bg-emerald-200/80 px-2 py-0.5 rounded-full">Obrigatório para participar</span>
+                  <h3 class="text-sm font-bold text-slate-900 mt-1">Cadastro da sua conta de participante</h3>
+                  <p id="status-sessao-adesao" class="text-xs text-slate-600">Crie uma conta com e-mail e senha (ou informe os dados da sua conta já criada).</p>
+                </div>
+              </div>
+
+              <div id="campos-conta-adesao" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Seu E-mail *</label>
+                  <input type="email" id="input-email-participante" placeholder="participante@exemplo.com" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Crie uma Senha (mín. 6 caracteres) *</label>
+                  <input type="password" id="input-senha-participante" placeholder="••••••••" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+              </div>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label class="block text-sm font-semibold text-slate-700 mb-1">Valor que irá apostar (R$) *</label>
@@ -125,7 +147,7 @@
 
           <div class="pt-2 flex justify-end">
             <button type="submit" id="btn-enviar-adesao" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-xl shadow-sm transition">
-              Salvar Participação
+              Criar Conta e Salvar Participação
             </button>
           </div>
         </form>
@@ -505,6 +527,7 @@
     async function verificarSessao() {
       const { data } = await sb.auth.getSession();
       state.usuarioLogado = data?.session?.user || null;
+      atualizarEstadoFormularioAdesao();
       renderizarMinhaArea();
       renderizarAdmin();
     }
@@ -536,8 +559,30 @@
     }
 
     // =========================================================================
-    // TELA 1: ADESÃO
+    // TELA 1: ADESÃO COM CADASTRO OBRIGATÓRIO PARA PARTICIPAR
     // =========================================================================
+    function atualizarEstadoFormularioAdesao() {
+      const vaiParticipar = document.getElementById("input-participa").value === "sim";
+      const camposConta = document.getElementById("campos-conta-adesao");
+      const statusTexto = document.getElementById("status-sessao-adesao");
+      const btnEnviar = document.getElementById("btn-enviar-adesao");
+
+      if (!vaiParticipar) {
+        btnEnviar.textContent = "Confirmar Resposta";
+        return;
+      }
+
+      if (state.usuarioLogado) {
+        camposConta.classList.add("hidden");
+        statusTexto.textContent = `Conta ativa: ${state.usuarioLogado.email}. Sua participação será vinculada à sua área exclusiva.`;
+        btnEnviar.textContent = "Salvar Participação";
+      } else {
+        camposConta.classList.remove("hidden");
+        statusTexto.textContent = "Obrigatório: informe e-mail e senha para criar ou acessar sua conta antes de concluir.";
+        btnEnviar.textContent = "Criar Conta e Salvar Participação";
+      }
+    }
+
     function construirVolante() {
       const grid = document.getElementById("grid-volante");
       grid.innerHTML = "";
@@ -592,6 +637,7 @@
     function alternarCamposParticipacao() {
       const vaiParticipar = document.getElementById("input-participa").value === "sim";
       document.getElementById("bloco-detalhes-aposta").classList.toggle("hidden", !vaiParticipar);
+      atualizarEstadoFormularioAdesao();
     }
 
     function alternarVolanteSugestao() {
@@ -602,6 +648,29 @@
     function copiarPix() {
       navigator.clipboard.writeText(state.config.chave_pix || "");
       mostrarToast("📋 Chave PIX copiada!");
+    }
+
+    async function garantirContaParticipante(email, password) {
+      if (state.usuarioLogado) return state.usuarioLogado;
+
+      if (!email || !password || password.length < 6) {
+        throw new Error("Informe um e-mail válido e uma senha de pelo menos 6 caracteres.");
+      }
+
+      const signUpRes = await sb.auth.signUp({ email, password });
+      if (!signUpRes.error && signUpRes.data?.user) {
+        state.usuarioLogado = signUpRes.data.session?.user || signUpRes.data.user;
+        return state.usuarioLogado;
+      }
+
+      // Se o e-mail já existir no Auth, tenta fazer login com a senha informada
+      const signInRes = await sb.auth.signInWithPassword({ email, password });
+      if (!signInRes.error && signInRes.data?.user) {
+        state.usuarioLogado = signInRes.data.user;
+        return state.usuarioLogado;
+      }
+
+      throw new Error(signUpRes.error?.message || signInRes.error?.message || "Não foi possível criar ou autenticar a conta.");
     }
 
     async function enviarAdesao(e) {
@@ -618,17 +687,30 @@
       }
 
       btn.disabled = true;
-      btn.textContent = "Salvando...";
+      btn.textContent = "Processando...";
+
+      let usuarioVinculado = state.usuarioLogado;
+
+      if (participa) {
+        const email = document.getElementById("input-email-participante").value.trim();
+        const senha = document.getElementById("input-senha-participante").value;
+        try {
+          usuarioVinculado = await garantirContaParticipante(email, senha);
+        } catch (authErr) {
+          btn.disabled = false;
+          atualizarEstadoFormularioAdesao();
+          mostrarToast("❌ Cadastro obrigatório: " + authErr.message);
+          return;
+        }
+      }
 
       const payloadPart = {
         nome,
         vai_participar: participa,
         valor_prometido: valor,
-        status_pagamento: "pendente"
+        status_pagamento: "pendente",
+        user_id: usuarioVinculado ? usuarioVinculado.id : null
       };
-      if (state.usuarioLogado) {
-        payloadPart.user_id = state.usuarioLogado.id;
-      }
 
       const { data: partInserido, error: partErr } = await sb
         .from("participantes")
@@ -638,7 +720,7 @@
 
       if (partErr) {
         btn.disabled = false;
-        btn.textContent = "Salvar Participação";
+        atualizarEstadoFormularioAdesao();
         mostrarToast("❌ Erro ao salvar participação: " + partErr.message);
         return;
       }
@@ -655,14 +737,20 @@
       }
 
       btn.disabled = false;
-      btn.textContent = "Salvar Participação";
       document.getElementById("form-adesao").reset();
       dezenasSelecionadasVolante = [];
       alternarCamposParticipacao();
       alternarVolanteSugestao();
+      atualizarEstadoFormularioAdesao();
       await carregarDadosSupabase();
-      mostrarToast("✅ Participação salva com sucesso!");
-      mudarAba("dashboard");
+
+      if (participa && usuarioVinculado) {
+        mostrarToast("✅ Conta criada e participação salva na sua área!");
+        mudarAba("minha-area");
+      } else {
+        mostrarToast("✅ Resposta salva!");
+        mudarAba("dashboard");
+      }
     }
 
     // =========================================================================
@@ -712,9 +800,10 @@
           });
         }
         state.usuarioLogado = data?.session?.user || novoUser || null;
+        atualizarEstadoFormularioAdesao();
         await carregarDadosSupabase();
         renderizarMinhaArea();
-        mostrarToast("✅ Conta criada! Se o Supabase exigir confirmação de e-mail, confira sua caixa de entrada.");
+        mostrarToast("✅ Conta criada! Confira seu e-mail se o Supabase pedir confirmação.");
         return;
       }
 
@@ -724,6 +813,7 @@
         return;
       }
       state.usuarioLogado = data.user;
+      atualizarEstadoFormularioAdesao();
       await carregarDadosSupabase();
       renderizarMinhaArea();
       mostrarToast("👋 Bem-vindo à sua área!");
@@ -817,7 +907,6 @@
         `).join("");
       }
 
-      // Resumo comum a todos na Minha Área
       document.getElementById("minha-area-resumo-geral").innerHTML = `
         <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
           <p class="text-xs text-slate-500">Arrecadado (Pago)</p>
@@ -948,6 +1037,7 @@
         return;
       }
       state.usuarioLogado = data.user;
+      atualizarEstadoFormularioAdesao();
       renderizarMinhaArea();
       renderizarAdmin();
       mostrarToast("🔓 Login realizado!");
@@ -956,6 +1046,7 @@
     async function sairUsuarioAtual() {
       await sb.auth.signOut();
       state.usuarioLogado = null;
+      atualizarEstadoFormularioAdesao();
       renderizarMinhaArea();
       renderizarAdmin();
       mostrarToast("Sessão encerrada.");
@@ -1175,6 +1266,7 @@
     function renderizarTudo() {
       document.getElementById("header-titulo").textContent = state.config.titulo || "Bolão Mega da Virada";
       document.getElementById("display-pix").textContent = state.config.chave_pix || "não informada";
+      atualizarEstadoFormularioAdesao();
       construirVolante();
       renderizarDashboard();
       renderizarMinhaArea();
