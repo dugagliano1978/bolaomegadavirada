@@ -203,18 +203,22 @@
               <span id="part-badge-pagamento" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800">Aguardando PIX</span>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
                 <p class="text-xs text-slate-500">Meu Valor Informado</p>
-                <p id="part-meu-valor" class="text-xl font-extrabold text-slate-900 mt-0.5">R$ 0,00</p>
+                <p id="part-meu-valor" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">R$ 0,00</p>
               </div>
               <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
-                <p class="text-xs text-slate-500">Minha Cota Estimada (Pagos)</p>
-                <p id="part-minha-cota" class="text-xl font-extrabold text-emerald-700 mt-0.5">0,00%</p>
+                <p class="text-xs text-slate-500">Minha Cota Estimada</p>
+                <p id="part-minha-cota" class="text-lg sm:text-xl font-extrabold text-emerald-700 mt-0.5">0,00%</p>
+              </div>
+              <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5">
+                <p class="text-xs text-amber-800 font-medium">Meu Prêmio Estimado</p>
+                <p id="part-meu-premio" class="text-lg sm:text-xl font-extrabold text-amber-900 mt-0.5">R$ 0,00</p>
               </div>
               <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
-                <p class="text-xs text-slate-500">Minhas Sugestões Enviadas</p>
-                <p id="part-qtd-sugestoes" class="text-xl font-extrabold text-slate-900 mt-0.5">0</p>
+                <p class="text-xs text-slate-500">Minhas Sugestões</p>
+                <p id="part-qtd-sugestoes" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">0</p>
               </div>
             </div>
 
@@ -267,6 +271,18 @@
           </div>
         </div>
 
+        <!-- Destaque do Valor do Prêmio do Concurso -->
+        <div class="bg-gradient-to-r from-amber-500 to-amber-400 text-emerald-950 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider bg-white/80 px-2.5 py-0.5 rounded-full">Premiação do Concurso</span>
+            <h2 class="text-base sm:text-lg font-extrabold mt-1">Valor Estimado do Prêmio Principal</h2>
+            <p class="text-xs text-emerald-900/80">Base de cálculo proporcional para a coluna de prêmio estimado de cada participante.</p>
+          </div>
+          <div class="text-left sm:text-right">
+            <p id="kpi-valor-premio-concurso" class="text-2xl sm:text-3xl font-extrabold tracking-tight">R$ 0,00</p>
+          </div>
+        </div>
+
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
             <p class="text-xs font-medium text-slate-500">Arrecadado (Pago)</p>
@@ -302,8 +318,8 @@
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-          <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-1">Participantes e Proporção de Cotas</h3>
-          <p class="text-xs text-slate-500 mb-4">O percentual de participação é calculado automaticamente sobre o total efetivamente pago.</p>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-1">Participantes, Proporção de Cotas e Prêmio Estimado</h3>
+          <p class="text-xs text-slate-500 mb-4">O percentual da cota e o valor do prêmio estimado são calculados sobre o total efetivamente pago.</p>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-sm">
               <thead>
@@ -312,6 +328,7 @@
                   <th class="py-2.5 px-3">Status</th>
                   <th class="py-2.5 px-3 text-right">Valor</th>
                   <th class="py-2.5 px-3 text-right">Cota (%)</th>
+                  <th class="py-2.5 px-3 text-right">Prêmio Estimado (R$)</th>
                 </tr>
               </thead>
               <tbody id="tabela-cotas-publico" class="divide-y divide-slate-100"></tbody>
@@ -334,23 +351,30 @@
             <button type="button" onclick="sairUsuarioAtual()" class="underline text-slate-300 hover:text-white font-semibold">Sair</button>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <!-- Configurações Gerais + Valor do Prêmio do Concurso -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
             <div>
-              <h3 class="text-sm font-bold text-slate-900">Configuração da Tabela Caixa</h3>
-              <p class="text-xs text-slate-500">Base atual: <strong>R$ 6,00</strong> por aposta simples (6 números) até R$ 232.560,00 (20 números).</p>
+              <h3 class="text-base font-bold text-slate-900">Configurações do Concurso & Tabela Caixa</h3>
+              <p class="text-xs text-slate-500">Defina a chave PIX, o valor da aposta simples (base R$ 6,00) e o valor estimado do prêmio do concurso.</p>
             </div>
-            <div class="flex flex-wrap items-center gap-3">
-              <div class="flex items-center gap-1.5">
-                <label class="text-xs font-semibold text-slate-600">PIX:</label>
-                <input type="text" id="admin-input-pix" class="w-44 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Chave PIX</label>
+                <input type="text" id="admin-input-pix" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
               </div>
-              <div class="flex items-center gap-1.5">
-                <label class="text-xs font-semibold text-slate-600">Aposta 6 dez. (R$):</label>
-                <input type="number" id="admin-valor-base" step="0.50" min="1" value="6.00" class="w-24 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-bold text-right" />
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Aposta 6 dez. (R$)</label>
+                <input type="number" id="admin-valor-base" step="0.50" min="1" value="6.00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-right" />
               </div>
-              <button type="button" onclick="salvarConfiguracoesAdmin()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3 py-2 rounded-lg">
-                Salvar
-              </button>
+              <div>
+                <label class="block text-xs font-semibold text-amber-800 mb-1">Prêmio do Concurso (R$)</label>
+                <input type="number" id="admin-valor-premio" step="0.01" min="0" placeholder="Ex: 600000000" class="w-full rounded-xl border border-amber-300 bg-amber-50/50 px-3 py-2 text-sm font-bold text-right text-slate-900" />
+              </div>
+              <div>
+                <button type="button" onclick="salvarConfiguracoesAdmin()" class="w-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold px-4 py-2 rounded-xl transition">
+                  Salvar Configurações
+                </button>
+              </div>
             </div>
           </div>
 
@@ -455,7 +479,7 @@
     };
 
     let state = {
-      config: { id: 1, titulo: "Bolão Mega da Virada", valor_aposta_simples: 6.00, chave_pix: "", status_bolao: "aberto" },
+      config: { id: 1, titulo: "Bolão Mega da Virada", valor_aposta_simples: 6.00, valor_premio: 0.00, chave_pix: "", status_bolao: "aberto" },
       participantes: [],
       sugestoes: [],
       jogosOficiais: [],
@@ -602,7 +626,11 @@
       ]);
 
       if (!cfgRes.error && cfgRes.data) {
-        state.config = { ...cfgRes.data, valor_aposta_simples: Number(cfgRes.data.valor_aposta_simples || 6.00) };
+        state.config = {
+          ...cfgRes.data,
+          valor_aposta_simples: Number(cfgRes.data.valor_aposta_simples || 6.00),
+          valor_premio: Number(cfgRes.data.valor_premio || 0.00)
+        };
       }
       if (!partRes.error && partRes.data) state.participantes = partRes.data;
       if (!sugRes.error && sugRes.data) state.sugestoes = sugRes.data;
@@ -839,9 +867,9 @@
       const nomeExibido = meuRegistro?.nome || state.usuarioLogado.email.split("@")[0];
       const meuValor = meuRegistro && meuRegistro.vai_participar ? Number(meuRegistro.valor_prometido || 0) : 0;
       const estaPago = meuRegistro?.status_pagamento === "pago";
-      const minhaCota = estaPago && resumo.totalArrecadado > 0
-        ? ((meuValor / resumo.totalArrecadado) * 100).toFixed(2)
-        : "0.00";
+      const proporcao = estaPago && resumo.totalArrecadado > 0 ? (meuValor / resumo.totalArrecadado) : 0;
+      const minhaCota = (proporcao * 100).toFixed(2);
+      const meuPremioEstimado = proporcao * Number(state.config.valor_premio || 0);
 
       const minhasSugestoes = meuRegistro
         ? state.sugestoes.filter(s => s.participante_id === meuRegistro.id)
@@ -851,6 +879,7 @@
       document.getElementById("part-email-topo").textContent = state.usuarioLogado.email;
       document.getElementById("part-meu-valor").textContent = formatarMoeda(meuValor);
       document.getElementById("part-minha-cota").textContent = `${minhaCota}%`;
+      document.getElementById("part-meu-premio").textContent = formatarMoeda(meuPremioEstimado);
       document.getElementById("part-qtd-sugestoes").textContent = minhasSugestoes.length;
 
       const badge = document.getElementById("part-badge-pagamento");
@@ -894,9 +923,9 @@
           <p class="text-xs text-slate-500">Participantes</p>
           <p class="font-extrabold text-slate-900 text-base">${resumo.ativos.length}</p>
         </div>
-        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
-          <p class="text-xs text-slate-500">Saldo em Caixa</p>
-          <p class="font-extrabold text-amber-700 text-base">${formatarMoeda(resumo.saldoCaixa)}</p>
+        <div class="bg-amber-50 p-3 rounded-xl border border-amber-200">
+          <p class="text-xs text-amber-800">Prêmio do Concurso</p>
+          <p class="font-extrabold text-amber-900 text-base">${formatarMoeda(state.config.valor_premio)}</p>
         </div>
       `;
 
@@ -958,7 +987,9 @@
 
     function renderizarDashboard() {
       const resumo = calcularResumoFinanceiro();
+      const valorPremioTotal = Number(state.config.valor_premio || 0);
 
+      document.getElementById("kpi-valor-premio-concurso").textContent = formatarMoeda(valorPremioTotal);
       document.getElementById("kpi-arrecadado").textContent = formatarMoeda(resumo.totalArrecadado);
       document.getElementById("kpi-prometido").textContent = `Total prometido: ${formatarMoeda(resumo.totalPrometido)}`;
       document.getElementById("kpi-investido").textContent = formatarMoeda(resumo.totalInvestido);
@@ -983,7 +1014,10 @@
       tbody.innerHTML = resumo.ativos.map(p => {
         const pago = p.status_pagamento === "pago";
         const valor = Number(p.valor_prometido || 0);
-        const cota = pago && resumo.totalArrecadado > 0 ? ((valor / resumo.totalArrecadado) * 100).toFixed(2) : "0.00";
+        const proporcao = pago && resumo.totalArrecadado > 0 ? (valor / resumo.totalArrecadado) : 0;
+        const cota = (proporcao * 100).toFixed(2);
+        const premioParticipante = proporcao * valorPremioTotal;
+
         return `
           <tr>
             <td class="py-2.5 px-3 font-medium text-slate-800">${p.nome}</td>
@@ -994,6 +1028,7 @@
             </td>
             <td class="py-2.5 px-3 text-right font-medium">${formatarMoeda(valor)}</td>
             <td class="py-2.5 px-3 text-right font-bold text-emerald-700">${cota}%</td>
+            <td class="py-2.5 px-3 text-right font-extrabold text-amber-700">${formatarMoeda(premioParticipante)}</td>
           </tr>
         `;
       }).join("");
@@ -1026,9 +1061,15 @@
       if (!ehAdministrador(state.usuarioLogado)) return;
       const pix = document.getElementById("admin-input-pix").value.trim();
       const valorBase = parseFloat(document.getElementById("admin-valor-base").value) || 6.00;
+      const valorPremio = parseFloat(document.getElementById("admin-valor-premio").value) || 0;
+
       const { error } = await sb
         .from("configuracoes_bolao")
-        .update({ chave_pix: pix, valor_aposta_simples: valorBase })
+        .update({
+          chave_pix: pix,
+          valor_aposta_simples: valorBase,
+          valor_premio: valorPremio
+        })
         .eq("id", 1);
 
       if (error) {
@@ -1036,7 +1077,7 @@
         return;
       }
       await carregarDadosSupabase();
-      mostrarToast("✅ Configurações atualizadas!");
+      mostrarToast("✅ Configurações e valor do prêmio atualizados!");
     }
 
     async function gerarJogosAleatoriosAdmin() {
@@ -1168,6 +1209,7 @@
       document.getElementById("admin-email-label").textContent = state.usuarioLogado.email;
       document.getElementById("admin-input-pix").value = state.config.chave_pix || "";
       document.getElementById("admin-valor-base").value = Number(state.config.valor_aposta_simples || 6.00).toFixed(2);
+      document.getElementById("admin-valor-premio").value = Number(state.config.valor_premio || 0).toFixed(2);
 
       const resumo = calcularResumoFinanceiro();
       document.getElementById("admin-saldo-disponivel").textContent = `Saldo: ${formatarMoeda(resumo.saldoCaixa)}`;
