@@ -56,7 +56,7 @@
     <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2"></div>
 
     <!-- ===================================================================== -->
-    <!-- TELA INICIAL OBRIGATÓRIA: LOGIN / CRIAR CONTA                         -->
+    <!-- TELA INICIAL OBRIGATÓRIA: LOGIN (CRIAÇÃO DE CONTA DESABILITADA)      -->
     <!-- ===================================================================== -->
     <section id="tela-auth-inicial" class="py-6 sm:py-10">
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 max-w-md mx-auto space-y-5">
@@ -66,33 +66,19 @@
           </div>
           <h2 class="text-xl font-extrabold text-slate-900">Acesso ao Bolão</h2>
           <p class="text-xs sm:text-sm text-slate-500 mt-1">
-            Entre com seu e-mail e senha. Caso ainda não tenha cadastro, crie sua conta para continuar.
+            Entre com o e-mail e senha fornecidos para o bolão. A criação de conta pelo site está desabilitada.
           </p>
         </div>
 
-        <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
-          <button type="button" id="tab-auth-login" onclick="alternarModoAuthInicial('login')" class="flex-1 py-2.5 rounded-lg bg-white text-slate-900 shadow-sm transition">
-            Já tenho conta
-          </button>
-          <button type="button" id="tab-auth-cadastro" onclick="alternarModoAuthInicial('cadastro')" class="flex-1 py-2.5 rounded-lg text-slate-600 transition">
-            Criar conta
-          </button>
-        </div>
-
-        <form onsubmit="executarAuthInicial(event)" class="space-y-4">
-          <div id="grupo-nome-inicial" class="hidden">
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Seu Nome ou Apelido *</label>
-            <input type="text" id="auth-inicial-nome" placeholder="Ex: Carlos Silva" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          </div>
-
+        <form onsubmit="executarLoginInicial(event)" class="space-y-4">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">E-mail *</label>
-            <input type="email" id="auth-inicial-email" required placeholder="voce@exemplo.com" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input type="email" id="auth-inicial-email" required placeholder="participantes@bolao.com" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Senha (mínimo 6 caracteres) *</label>
-            <input type="password" id="auth-inicial-senha" required minlength="6" placeholder="••••••••" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Senha *</label>
+            <input type="password" id="auth-inicial-senha" required placeholder="••••••••" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
 
           <button type="submit" id="btn-auth-inicial" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow-sm transition">
@@ -116,7 +102,7 @@
                 Adesões Abertas
               </span>
               <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Confirme sua participação</h2>
-              <p id="status-sessao-adesao" class="text-sm text-slate-500 mt-1">Sua participação será vinculada à sua conta conectada.</p>
+              <p id="status-sessao-adesao" class="text-sm text-slate-500 mt-1">Conectado à conta compartilhada do bolão.</p>
             </div>
             <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs sm:text-sm">
               <div class="text-amber-800 font-semibold">Chave PIX do Administrador:</div>
@@ -130,12 +116,12 @@
           <form id="form-adesao" onsubmit="enviarAdesao(event)" class="mt-6 space-y-5">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block text-sm font-semibold text-slate-700 mb-1">Seu Nome ou Apelido *</label>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Nome ou Apelido do Participante *</label>
                 <input type="text" id="input-nome" required placeholder="Ex: Carlos Silva" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
               </div>
 
               <div>
-                <label class="block text-sm font-semibold text-slate-700 mb-1">Você vai participar do bolão? *</label>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Vai participar do bolão? *</label>
                 <select id="input-participa" onchange="alternarCamposParticipacao()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                   <option value="sim">Sim, quero participar!</option>
                   <option value="nao">Não poderei participar desta vez</option>
@@ -146,14 +132,14 @@
             <div id="bloco-detalhes-aposta" class="space-y-5">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label class="block text-sm font-semibold text-slate-700 mb-1">Valor que irá apostar (R$) *</label>
+                  <label class="block text-sm font-semibold text-slate-700 mb-1">Valor da aposta (R$) *</label>
                   <input type="number" id="input-valor" min="6" step="1" value="60" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                   <p class="text-xs text-slate-400 mt-1">Seu prêmio será proporcional ao valor efetivamente pago.</p>
                 </div>
                 <div class="flex items-center">
                   <label class="flex items-center gap-2.5 cursor-pointer select-none bg-slate-50 border border-slate-200 rounded-xl p-3.5 w-full">
                     <input type="checkbox" id="check-sugerir" onchange="alternarVolanteSugestao()" class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500" checked />
-                    <span class="text-sm font-medium text-slate-700">Quero sugerir um jogo de 6 números</span>
+                    <span class="text-sm font-medium text-slate-700">Sugerir um jogo de 6 números</span>
                   </label>
                 </div>
               </div>
@@ -190,39 +176,42 @@
       <section id="tela-minha-area" class="hidden space-y-6">
         <div id="participante-painel" class="space-y-6">
           <div class="flex flex-wrap items-center justify-between gap-3 bg-emerald-900 text-white rounded-2xl px-5 py-3.5 text-xs">
-            <span>Olá, <strong id="part-nome-topo" class="text-amber-300"></strong> (<span id="part-email-topo"></span>)</span>
-            <button type="button" onclick="sairUsuarioAtual()" class="underline text-emerald-200 hover:text-white font-semibold">Sair da conta</button>
+            <span>Sessão: <strong id="part-email-topo" class="text-amber-300"></strong></span>
+            <div class="flex items-center gap-2">
+              <label for="part-seletor-nome" class="text-emerald-100">Visualizar como:</label>
+              <select id="part-seletor-nome" onchange="selecionarParticipanteArea(this.value)" class="rounded-lg bg-emerald-800 border border-emerald-600 text-white px-2.5 py-1 text-xs font-semibold"></select>
+            </div>
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">Exclusivo da sua conta</span>
-                <h3 class="text-lg font-bold text-slate-900 mt-1">Meu Resumo no Bolão</h3>
+                <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">Resumo individual</span>
+                <h3 id="part-nome-titulo" class="text-lg font-bold text-slate-900 mt-1">Meu Resumo no Bolão</h3>
               </div>
               <span id="part-badge-pagamento" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800">Aguardando PIX</span>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
-                <p class="text-xs text-slate-500">Meu Valor Informado</p>
+                <p class="text-xs text-slate-500">Valor Informado</p>
                 <p id="part-meu-valor" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">R$ 0,00</p>
               </div>
               <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
-                <p class="text-xs text-slate-500">Minha Cota Estimada</p>
+                <p class="text-xs text-slate-500">Cota Estimada</p>
                 <p id="part-minha-cota" class="text-lg sm:text-xl font-extrabold text-emerald-700 mt-0.5">0,00%</p>
               </div>
               <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5">
-                <p class="text-xs text-amber-800 font-medium">Meu Prêmio Estimado</p>
+                <p class="text-xs text-amber-800 font-medium">Prêmio Estimado</p>
                 <p id="part-meu-premio" class="text-lg sm:text-xl font-extrabold text-amber-900 mt-0.5">R$ 0,00</p>
               </div>
               <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
-                <p class="text-xs text-slate-500">Minhas Sugestões</p>
+                <p class="text-xs text-slate-500">Sugestões</p>
                 <p id="part-qtd-sugestoes" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">0</p>
               </div>
             </div>
 
-            <form onsubmit="atualizarMeuPerfilBolao(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
+            <form onsubmit="atualizarPerfilBolaoSelecionado(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Participar?</label>
                 <select id="part-edit-participa" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
@@ -236,13 +225,13 @@
               </div>
               <div class="flex items-end">
                 <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 px-4 rounded-xl text-sm">
-                  Atualizar meu valor
+                  Atualizar valor
                 </button>
               </div>
             </form>
 
             <div>
-              <h4 class="text-sm font-bold text-slate-800 mb-2">Minhas Sugestões de 6 Dezenas</h4>
+              <h4 class="text-sm font-bold text-slate-800 mb-2">Sugestões de 6 Dezenas</h4>
               <div id="part-lista-sugestoes" class="space-y-2"></div>
             </div>
           </div>
@@ -271,7 +260,6 @@
           </div>
         </div>
 
-        <!-- Destaque do Valor do Prêmio do Concurso -->
         <div class="bg-gradient-to-r from-amber-500 to-amber-400 text-emerald-950 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <span class="text-[11px] font-extrabold uppercase tracking-wider bg-white/80 px-2.5 py-0.5 rounded-full">Premiação do Concurso</span>
@@ -351,7 +339,6 @@
             <button type="button" onclick="sairUsuarioAtual()" class="underline text-slate-300 hover:text-white font-semibold">Sair</button>
           </div>
 
-          <!-- Configurações Gerais + Valor do Prêmio do Concurso -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
             <div>
               <h3 class="text-base font-bold text-slate-900">Configurações do Concurso & Tabela Caixa</h3>
@@ -467,9 +454,9 @@
     // =========================================================================
     // CONFIGURAÇÃO DO SUPABASE E E-MAIL DO ADMINISTRADOR
     // =========================================================================
-    const SUPABASE_URL = "https://cncayrmvlrkdqlnjzhvg.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_QPR5Ns2BiBN-M38nqi-IfQ_vCWHNgr4";
-    const ADMIN_EMAIL = "admin@bolao.com"; // Ex: "admin@bolao.com"
+    const SUPABASE_URL = "https://SEU-PROJETO.supabase.co";
+    const SUPABASE_KEY = "SUA-CHAVE-ANON-PUBLICA";
+    const ADMIN_EMAIL = "ADMIN_EMAIL_AQUI"; // Ex: "admin@bolao.com"
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const COMBINACOES_MEGA = {
@@ -488,7 +475,7 @@
     };
 
     let dezenasSelecionadasVolante = [];
-    let modoAuthInicial = "login";
+    let participanteSelecionadoId = null;
 
     function ehAdministrador(usuario) {
       if (!usuario || !usuario.email || !ADMIN_EMAIL || ADMIN_EMAIL === "ADMIN_EMAIL_AQUI") return false;
@@ -511,69 +498,20 @@
     }
 
     // =========================================================================
-    // TELA INICIAL DE LOGIN / CADASTRO OBRIGATÓRIO
+    // LOGIN INICIAL (SEM CADASTRO PELO FRONTEND)
     // =========================================================================
-    function alternarModoAuthInicial(modo) {
-      modoAuthInicial = modo;
-      const isCadastro = modo === "cadastro";
-      document.getElementById("grupo-nome-inicial").classList.toggle("hidden", !isCadastro);
-      document.getElementById("auth-inicial-nome").required = isCadastro;
-      document.getElementById("btn-auth-inicial").textContent = isCadastro ? "Criar Conta e Entrar" : "Entrar no Bolão";
-
-      document.getElementById("tab-auth-login").className = isCadastro
-        ? "flex-1 py-2.5 rounded-lg text-slate-600 transition"
-        : "flex-1 py-2.5 rounded-lg bg-white text-slate-900 shadow-sm transition";
-      document.getElementById("tab-auth-cadastro").className = isCadastro
-        ? "flex-1 py-2.5 rounded-lg bg-white text-slate-900 shadow-sm transition"
-        : "flex-1 py-2.5 rounded-lg text-slate-600 transition";
-    }
-
-    async function executarAuthInicial(e) {
+    async function executarLoginInicial(e) {
       e.preventDefault();
       const btn = document.getElementById("btn-auth-inicial");
       const email = document.getElementById("auth-inicial-email").value.trim();
       const password = document.getElementById("auth-inicial-senha").value;
-      const nome = document.getElementById("auth-inicial-nome").value.trim();
 
       btn.disabled = true;
-      btn.textContent = "Aguarde...";
-
-      if (modoAuthInicial === "cadastro") {
-        if (!nome) {
-          btn.disabled = false;
-          alternarModoAuthInicial("cadastro");
-          mostrarToast("⚠️ Informe seu nome ou apelido.");
-          return;
-        }
-        const { data, error } = await sb.auth.signUp({ email, password });
-        if (error) {
-          btn.disabled = false;
-          alternarModoAuthInicial("cadastro");
-          mostrarToast("❌ Erro ao criar conta: " + error.message);
-          return;
-        }
-
-        const novoUser = data?.session?.user || data?.user;
-        if (!novoUser) {
-          btn.disabled = false;
-          alternarModoAuthInicial("cadastro");
-          mostrarToast("⚠️ Verifique seu e-mail para confirmar a conta e depois faça login.");
-          return;
-        }
-
-        state.usuarioLogado = novoUser;
-        await carregarDadosSupabase();
-        atualizarVisibilidadeAcesso();
-        mudarAba(ehAdministrador(novoUser) ? "admin" : "participar");
-        mostrarToast("✅ Conta criada com sucesso!");
-        btn.disabled = false;
-        alternarModoAuthInicial("login");
-        return;
-      }
+      btn.textContent = "Entrando...";
 
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
       btn.disabled = false;
-      alternarModoAuthInicial("login");
+      btn.textContent = "Entrar no Bolão";
 
       if (error) {
         mostrarToast("❌ Erro ao entrar: " + error.message);
@@ -583,8 +521,8 @@
       state.usuarioLogado = data.user;
       await carregarDadosSupabase();
       atualizarVisibilidadeAcesso();
-      mudarAba(ehAdministrador(data.user) ? "admin" : "participar");
-      mostrarToast("👋 Bem-vindo!");
+      mudarAba(ehAdministrador(data.user) ? "admin" : "dashboard");
+      mostrarToast("👋 Login realizado!");
     }
 
     function atualizarVisibilidadeAcesso() {
@@ -602,13 +540,14 @@
 
       if (logado) {
         document.getElementById("status-sessao-adesao").textContent =
-          `Conectado como ${state.usuarioLogado.email}. Suas informações ficarão vinculadas à sua conta.`;
+          `Conectado como ${state.usuarioLogado.email}. Os registros ficam visíveis para esta conta.`;
       }
     }
 
     async function sairUsuarioAtual() {
       await sb.auth.signOut();
       state.usuarioLogado = null;
+      participanteSelecionadoId = null;
       atualizarVisibilidadeAcesso();
       mostrarToast("Sessão encerrada.");
     }
@@ -639,6 +578,10 @@
         state.resultadoSorteio = Array.isArray(resSorteio.data.dezenas_sorteadas) ? resSorteio.data.dezenas_sorteadas : [];
       }
 
+      if (!participanteSelecionadoId && state.participantes.length > 0) {
+        participanteSelecionadoId = state.participantes[0].id;
+      }
+
       popularSelectDezenasAdmin();
       renderizarTudo();
     }
@@ -648,7 +591,7 @@
       state.usuarioLogado = data?.session?.user || null;
       atualizarVisibilidadeAcesso();
       if (state.usuarioLogado) {
-        mudarAba(ehAdministrador(state.usuarioLogado) ? "admin" : "participar");
+        mudarAba(ehAdministrador(state.usuarioLogado) ? "admin" : "dashboard");
       }
     }
 
@@ -688,7 +631,7 @@
     }
 
     // =========================================================================
-    // TELA 1: ADESÃO (EXIGE USUÁRIO LOGADO)
+    // TELA 1: ADESÃO
     // =========================================================================
     function construirVolante() {
       const grid = document.getElementById("grid-volante");
@@ -759,7 +702,6 @@
     async function enviarAdesao(e) {
       e.preventDefault();
       if (!state.usuarioLogado) {
-        mostrarToast("🔒 Faça login ou crie uma conta primeiro.");
         atualizarVisibilidadeAcesso();
         return;
       }
@@ -799,6 +741,8 @@
         return;
       }
 
+      participanteSelecionadoId = partInserido.id;
+
       if (querSugerir && partInserido) {
         const { error: sugErr } = await sb.from("sugestoes_jogos").insert({
           participante_id: partInserido.id,
@@ -817,97 +761,101 @@
       alternarCamposParticipacao();
       alternarVolanteSugestao();
       await carregarDadosSupabase();
-      mostrarToast("✅ Participação salva na sua conta!");
-      mudarAba("minha-area");
+      mostrarToast("✅ Participação salva!");
+      mudarAba("dashboard");
     }
 
     // =========================================================================
-    // TELA 2: MINHA ÁREA DO PARTICIPANTE
+    // TELA 2: MINHA ÁREA (CONTA COMPARTILHADA)
     // =========================================================================
-    async function atualizarMeuPerfilBolao(e) {
+    function selecionarParticipanteArea(id) {
+      participanteSelecionadoId = id;
+      renderizarMinhaArea();
+    }
+
+    async function atualizarPerfilBolaoSelecionado(e) {
       e.preventDefault();
-      if (!state.usuarioLogado) return;
+      if (!state.usuarioLogado || !participanteSelecionadoId) return;
       const participa = document.getElementById("part-edit-participa").value === "sim";
       const valor = participa ? parseFloat(document.getElementById("part-edit-valor").value) || 0 : 0;
 
-      const meuRegistro = state.participantes.find(p => p.user_id === state.usuarioLogado.id);
-      if (meuRegistro) {
-        const { error } = await sb
-          .from("participantes")
-          .update({ vai_participar: participa, valor_prometido: valor })
-          .eq("id", meuRegistro.id);
-        if (error) {
-          mostrarToast("❌ Erro ao atualizar: " + error.message);
-          return;
-        }
-      } else {
-        const nomePadrao = state.usuarioLogado.email.split("@")[0];
-        const { error } = await sb.from("participantes").insert({
-          nome: nomePadrao,
-          vai_participar: participa,
-          valor_prometido: valor,
-          status_pagamento: "pendente",
-          user_id: state.usuarioLogado.id
-        });
-        if (error) {
-          mostrarToast("❌ Erro ao salvar perfil: " + error.message);
-          return;
-        }
-      }
+      const { error } = await sb
+        .from("participantes")
+        .update({ vai_participar: participa, valor_prometido: valor })
+        .eq("id", participanteSelecionadoId);
 
+      if (error) {
+        mostrarToast("❌ Erro ao atualizar: " + error.message);
+        return;
+      }
       await carregarDadosSupabase();
-      mostrarToast("✅ Seu valor no bolão foi atualizado!");
+      mostrarToast("✅ Dados do participante atualizados!");
     }
 
     function renderizarMinhaArea() {
       if (!state.usuarioLogado) return;
 
       const resumo = calcularResumoFinanceiro();
-      const meuRegistro = state.participantes.find(p => p.user_id === state.usuarioLogado.id);
-      const nomeExibido = meuRegistro?.nome || state.usuarioLogado.email.split("@")[0];
-      const meuValor = meuRegistro && meuRegistro.vai_participar ? Number(meuRegistro.valor_prometido || 0) : 0;
-      const estaPago = meuRegistro?.status_pagamento === "pago";
-      const proporcao = estaPago && resumo.totalArrecadado > 0 ? (meuValor / resumo.totalArrecadado) : 0;
-      const minhaCota = (proporcao * 100).toFixed(2);
-      const meuPremioEstimado = proporcao * Number(state.config.valor_premio || 0);
-
-      const minhasSugestoes = meuRegistro
-        ? state.sugestoes.filter(s => s.participante_id === meuRegistro.id)
-        : [];
-
-      document.getElementById("part-nome-topo").textContent = nomeExibido;
       document.getElementById("part-email-topo").textContent = state.usuarioLogado.email;
-      document.getElementById("part-meu-valor").textContent = formatarMoeda(meuValor);
-      document.getElementById("part-minha-cota").textContent = `${minhaCota}%`;
-      document.getElementById("part-meu-premio").textContent = formatarMoeda(meuPremioEstimado);
-      document.getElementById("part-qtd-sugestoes").textContent = minhasSugestoes.length;
 
-      const badge = document.getElementById("part-badge-pagamento");
-      if (estaPago) {
-        badge.textContent = "✓ PIX Confirmado";
-        badge.className = "text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800";
+      const selectEl = document.getElementById("part-seletor-nome");
+      if (state.participantes.length === 0) {
+        selectEl.innerHTML = `<option value="">Nenhum participante</option>`;
+        document.getElementById("part-nome-titulo").textContent = "Nenhum participante cadastrado";
+        document.getElementById("part-meu-valor").textContent = formatarMoeda(0);
+        document.getElementById("part-minha-cota").textContent = "0,00%";
+        document.getElementById("part-meu-premio").textContent = formatarMoeda(0);
+        document.getElementById("part-qtd-sugestoes").textContent = "0";
+        document.getElementById("part-lista-sugestoes").innerHTML = `<p class="text-xs text-slate-400">Cadastre um participante na aba Participar ou no Admin.</p>`;
       } else {
-        badge.textContent = "Aguardando PIX";
-        badge.className = "text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800";
-      }
+        if (!state.participantes.some(p => p.id === participanteSelecionadoId)) {
+          participanteSelecionadoId = state.participantes[0].id;
+        }
+        selectEl.innerHTML = state.participantes.map(p =>
+          `<option value="${p.id}" ${p.id === participanteSelecionadoId ? "selected" : ""}>${p.nome}</option>`
+        ).join("");
 
-      document.getElementById("part-edit-participa").value = meuRegistro?.vai_participar === false ? "nao" : "sim";
-      document.getElementById("part-edit-valor").value = meuValor;
+        const reg = state.participantes.find(p => p.id === participanteSelecionadoId);
+        const valor = reg && reg.vai_participar ? Number(reg.valor_prometido || 0) : 0;
+        const estaPago = reg?.status_pagamento === "pago";
+        const proporcao = estaPago && resumo.totalArrecadado > 0 ? (valor / resumo.totalArrecadado) : 0;
+        const cota = (proporcao * 100).toFixed(2);
+        const premioEstimado = proporcao * Number(state.config.valor_premio || 0);
+        const sugestoesPart = state.sugestoes.filter(s => s.participante_id === reg.id);
 
-      const listaSug = document.getElementById("part-lista-sugestoes");
-      if (minhasSugestoes.length === 0) {
-        listaSug.innerHTML = `<p class="text-xs text-slate-400">Nenhuma sugestão vinculada à sua conta ainda. Você pode enviar uma na aba Participar.</p>`;
-      } else {
-        listaSug.innerHTML = minhasSugestoes.map(s => `
-          <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-slate-50">
-            <div class="flex gap-1.5">
-              ${s.dezenas.map(d => `<span class="px-2.5 py-1 rounded-full bg-white border border-slate-300 text-xs font-bold">${pad2(d)}</span>`).join("")}
+        document.getElementById("part-nome-titulo").textContent = reg.nome;
+        document.getElementById("part-meu-valor").textContent = formatarMoeda(valor);
+        document.getElementById("part-minha-cota").textContent = `${cota}%`;
+        document.getElementById("part-meu-premio").textContent = formatarMoeda(premioEstimado);
+        document.getElementById("part-qtd-sugestoes").textContent = sugestoesPart.length;
+
+        const badge = document.getElementById("part-badge-pagamento");
+        if (estaPago) {
+          badge.textContent = "✓ PIX Confirmado";
+          badge.className = "text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800";
+        } else {
+          badge.textContent = "Aguardando PIX";
+          badge.className = "text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800";
+        }
+
+        document.getElementById("part-edit-participa").value = reg.vai_participar ? "sim" : "nao";
+        document.getElementById("part-edit-valor").value = valor;
+
+        const listaSug = document.getElementById("part-lista-sugestoes");
+        if (sugestoesPart.length === 0) {
+          listaSug.innerHTML = `<p class="text-xs text-slate-400">Nenhuma sugestão vinculada a este participante.</p>`;
+        } else {
+          listaSug.innerHTML = sugestoesPart.map(s => `
+            <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-slate-50">
+              <div class="flex gap-1.5">
+                ${s.dezenas.map(d => `<span class="px-2.5 py-1 rounded-full bg-white border border-slate-300 text-xs font-bold">${pad2(d)}</span>`).join("")}
+              </div>
+              <span class="text-xs font-bold ${s.aprovada_pelo_admin ? "text-emerald-700" : "text-slate-500"}">
+                ${s.aprovada_pelo_admin ? "✓ Incluída nos jogos oficiais" : "Aguardando aprovação do admin"}
+              </span>
             </div>
-            <span class="text-xs font-bold ${s.aprovada_pelo_admin ? "text-emerald-700" : "text-slate-500"}">
-              ${s.aprovada_pelo_admin ? "✓ Incluída nos jogos oficiais" : "Aguardando aprovação do admin"}
-            </span>
-          </div>
-        `).join("");
+          `).join("");
+        }
       }
 
       document.getElementById("minha-area-resumo-geral").innerHTML = `
