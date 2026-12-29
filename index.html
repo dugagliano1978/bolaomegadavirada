@@ -205,11 +205,11 @@
 
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-2">
                 <h3 class="text-base font-bold text-slate-900">Gerador de Jogos (Surpresinha)</h3>
                 <span id="admin-saldo-disponivel" class="text-xs font-bold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full">Saldo: R$ 0,00</span>
               </div>
-              <p class="text-xs text-slate-500">Escolha quantos volantes gerar e a quantidade de dezenas (6 a 20).</p>
+              <p class="text-xs text-slate-500">O saldo disponível considera apenas participantes com pagamento confirmado (Pago) menos os jogos já gerados.</p>
 
               <div class="grid grid-cols-2 gap-3">
                 <div>
@@ -258,24 +258,44 @@
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-            <h3 class="text-base font-bold text-slate-900 mb-1">Sugestões de Jogos Enviadas</h3>
-            <p class="text-xs text-slate-500 mb-4">Aprove palpites dos participantes para transformá-los em jogos oficiais do bolão.</p>
-            <div id="admin-lista-sugestoes" class="space-y-2.5"></div>
-          </div>
+          <!-- Adicionar Participante + Controle de Pagamentos -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Participantes, Valores e Pagamentos</h3>
+              <p class="text-xs text-slate-500">Adicione os participantes e o valor que cada um está jogando para compor o saldo do bolão.</p>
+            </div>
 
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-            <h3 class="text-base font-bold text-slate-900 mb-1">Controle de Participantes e Pagamentos</h3>
-            <p class="text-xs text-slate-500 mb-4">Confirme o recebimento do PIX para liberar o saldo no caixa do bolão.</p>
+            <form onsubmit="adicionarParticipanteAdmin(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nome do Participante *</label>
+                <input type="text" id="admin-part-nome" required placeholder="Ex: João Silva" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Valor Jogado (R$) *</label>
+                <input type="number" id="admin-part-valor" required min="1" step="0.01" placeholder="Ex: 60" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-right font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Pagamento</label>
+                <select id="admin-part-status" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                  <option value="pago">Pago (libera saldo)</option>
+                  <option value="pendente">Aguardando PIX</option>
+                </select>
+              </div>
+              <div>
+                <button type="submit" id="btn-add-participante" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-4 py-2 rounded-xl transition">
+                  + Adicionar
+                </button>
+              </div>
+            </form>
+
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
                     <th class="py-2.5 px-3">Nome</th>
-                    <th class="py-2.5 px-3">Adesão</th>
-                    <th class="py-2.5 px-3">Valor</th>
+                    <th class="py-2.5 px-3 text-right">Valor</th>
                     <th class="py-2.5 px-3">Pagamento</th>
-                    <th class="py-2.5 px-3 text-right">Ação</th>
+                    <th class="py-2.5 px-3 text-right">Ações</th>
                   </tr>
                 </thead>
                 <tbody id="admin-tabela-participantes" class="divide-y divide-slate-100"></tbody>
@@ -306,7 +326,6 @@
     let state = {
       config: { id: 1, titulo: "Bolão Mega da Virada", valor_aposta_simples: 6.00, valor_premio: 0.00, chave_pix: "", status_bolao: "aberto" },
       participantes: [],
-      sugestoes: [],
       jogosOficiais: [],
       resultadoSorteio: [],
       usuarioLogado: null
@@ -385,10 +404,9 @@
     // DADOS E REALTIME
     // =========================================================================
     async function carregarDadosSupabase() {
-      const [cfgRes, partRes, sugRes, jogosRes, resSorteio] = await Promise.all([
+      const [cfgRes, partRes, jogosRes, resSorteio] = await Promise.all([
         sb.from("configuracoes_bolao").select("*").eq("id", 1).single(),
         sb.from("participantes").select("*").order("criado_em", { ascending: true }),
-        sb.from("sugestoes_jogos").select("*, participantes(nome, user_id)").order("criado_em", { ascending: false }),
         sb.from("jogos_oficiais").select("*").order("criado_em", { ascending: true }),
         sb.from("resultado_sorteio").select("*").eq("id", 1).single()
       ]);
@@ -401,7 +419,6 @@
         };
       }
       if (!partRes.error && partRes.data) state.participantes = partRes.data;
-      if (!sugRes.error && sugRes.data) state.sugestoes = sugRes.data;
       if (!jogosRes.error && jogosRes.data) state.jogosOficiais = jogosRes.data;
       if (!resSorteio.error && resSorteio.data) {
         state.resultadoSorteio = Array.isArray(resSorteio.data.dezenas_sorteadas) ? resSorteio.data.dezenas_sorteadas : [];
@@ -459,7 +476,7 @@
     // TELA 1: DASHBOARD GERAL
     // =========================================================================
     function calcularResumoFinanceiro() {
-      const ativos = state.participantes.filter(p => p.vai_participar);
+      const ativos = state.participantes.filter(p => p.vai_participar !== false);
       const pagos = ativos.filter(p => p.status_pagamento === "pago");
       const totalPrometido = ativos.reduce((acc, p) => acc + Number(p.valor_prometido || 0), 0);
       const totalArrecadado = pagos.reduce((acc, p) => acc + Number(p.valor_prometido || 0), 0);
@@ -643,34 +660,43 @@
       mostrarToast(`⚡ ${qtd} jogo(s) de ${dez} dezenas salvo(s)!`);
     }
 
-    async function aprovarSugestao(sugId) {
+    async function adicionarParticipanteAdmin(e) {
+      e.preventDefault();
       if (!ehAdministrador(state.usuarioLogado)) return;
-      const sug = state.sugestoes.find(s => s.id === sugId);
-      if (!sug || sug.aprovada_pelo_admin) return;
-      const valorBase = Number(state.config.valor_aposta_simples || 6.00);
-      const resumo = calcularResumoFinanceiro();
 
-      if (valorBase > resumo.saldoCaixa) {
-        mostrarToast("⚠️ Saldo em caixa insuficiente para registrar esta sugestão.");
+      const btn = document.getElementById("btn-add-participante");
+      const nome = document.getElementById("admin-part-nome").value.trim();
+      const valor = parseFloat(document.getElementById("admin-part-valor").value) || 0;
+      const statusPagamento = document.getElementById("admin-part-status").value;
+
+      if (!nome || valor <= 0) {
+        mostrarToast("⚠️ Informe o nome e um valor maior que zero.");
         return;
       }
 
-      const { error: insertErr } = await sb.from("jogos_oficiais").insert({
-        dezenas: sug.dezenas,
-        quantidade_dezenas: sug.dezenas.length,
-        custo_jogo: valorBase,
-        origem: "sugestao",
-        registrado_na_loterica: false
+      btn.disabled = true;
+      btn.textContent = "Salvando...";
+
+      const { error } = await sb.from("participantes").insert({
+        nome,
+        vai_participar: true,
+        valor_prometido: valor,
+        status_pagamento: statusPagamento,
+        user_id: state.usuarioLogado.id
       });
 
-      if (insertErr) {
-        mostrarToast("❌ Erro ao criar jogo: " + insertErr.message);
+      btn.disabled = false;
+      btn.textContent = "+ Adicionar";
+
+      if (error) {
+        mostrarToast("❌ Erro ao adicionar participante: " + error.message);
         return;
       }
 
-      await sb.from("sugestoes_jogos").update({ aprovada_pelo_admin: true }).eq("id", sugId);
+      document.getElementById("admin-part-nome").value = "";
+      document.getElementById("admin-part-valor").value = "";
       await carregarDadosSupabase();
-      mostrarToast("✅ Sugestão aprovada e salva como jogo oficial!");
+      mostrarToast("✅ Participante adicionado!");
     }
 
     async function alternarPagamento(partId, statusAtual) {
@@ -686,6 +712,19 @@
         return;
       }
       await carregarDadosSupabase();
+    }
+
+    async function excluirParticipanteAdmin(partId, nome) {
+      if (!ehAdministrador(state.usuarioLogado)) return;
+      if (!confirm(`Remover "${nome}" do bolão?`)) return;
+
+      const { error } = await sb.from("participantes").delete().eq("id", partId);
+      if (error) {
+        mostrarToast("❌ Erro ao remover participante: " + error.message);
+        return;
+      }
+      await carregarDadosSupabase();
+      mostrarToast("Participante removido.");
     }
 
     async function publicarResultadoSorteio() {
@@ -744,53 +783,33 @@
 
       const resumo = calcularResumoFinanceiro();
       document.getElementById("admin-saldo-disponivel").textContent = `Saldo: ${formatarMoeda(resumo.saldoCaixa)}`;
-      const valorBase = Number(state.config.valor_aposta_simples || 6.00);
 
-      const listaSug = document.getElementById("admin-lista-sugestoes");
-      if (state.sugestoes.length === 0) {
-        listaSug.innerHTML = `<p class="text-xs text-slate-400">Nenhuma sugestão recebida ainda.</p>`;
+      const tbodyAdmin = document.getElementById("admin-tabela-participantes");
+      if (state.participantes.length === 0) {
+        tbodyAdmin.innerHTML = `<tr><td colspan="4" class="py-4 px-3 text-center text-xs text-slate-400">Nenhum participante cadastrado ainda.</td></tr>`;
       } else {
-        listaSug.innerHTML = state.sugestoes.map(s => {
-          const autorNome = s.participantes?.nome || "Convidado";
+        tbodyAdmin.innerHTML = state.participantes.map(p => {
+          const pago = p.status_pagamento === "pago";
+          const nomeEscapado = String(p.nome || "").replace(/'/g, "\\'");
           return `
-            <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50">
-              <div>
-                <span class="text-xs font-bold text-slate-700">${autorNome}</span>
-                <div class="flex gap-1.5 mt-1">
-                  ${s.dezenas.map(d => `<span class="px-2 py-0.5 rounded bg-white border border-slate-300 text-xs font-bold">${pad2(d)}</span>`).join("")}
-                </div>
-              </div>
-              ${s.aprovada_pelo_admin
-                ? `<span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-lg">✓ Já incluída</span>`
-                : `<button type="button" onclick="aprovarSugestao('${s.id}')" class="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg">Aprovar (${formatarMoeda(valorBase)})</button>`}
-            </div>
+            <tr>
+              <td class="py-2.5 px-3 font-medium">${p.nome}</td>
+              <td class="py-2.5 px-3 text-right font-semibold">${formatarMoeda(p.valor_prometido)}</td>
+              <td class="py-2.5 px-3">
+                ${pago
+                  ? `<span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Pago</span>`
+                  : `<span class="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Pendente</span>`}
+              </td>
+              <td class="py-2.5 px-3 text-right space-x-1.5">
+                <button type="button" onclick="alternarPagamento('${p.id}', '${p.status_pagamento}')" class="text-xs font-semibold px-2.5 py-1 rounded-lg border ${
+                  pago ? "border-slate-300 text-slate-600 hover:bg-slate-100" : "border-emerald-600 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                }">${pago ? "Desfazer" : "Confirmar PIX"}</button>
+                <button type="button" onclick="excluirParticipanteAdmin('${p.id}', '${nomeEscapado}')" class="text-xs font-semibold px-2 py-1 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50">Excluir</button>
+              </td>
+            </tr>
           `;
         }).join("");
       }
-
-      const tbodyAdmin = document.getElementById("admin-tabela-participantes");
-      tbodyAdmin.innerHTML = state.participantes.map(p => {
-        const pago = p.status_pagamento === "pago";
-        return `
-          <tr>
-            <td class="py-2.5 px-3 font-medium">${p.nome}</td>
-            <td class="py-2.5 px-3 text-xs">${p.vai_participar ? "Sim" : "Não vai"}</td>
-            <td class="py-2.5 px-3 font-semibold">${formatarMoeda(p.valor_prometido)}</td>
-            <td class="py-2.5 px-3">
-              ${!p.vai_participar ? "-" : pago
-                ? `<span class="text-xs font-bold text-emerald-700">Pago</span>`
-                : `<span class="text-xs font-bold text-amber-600">Pendente</span>`}
-            </td>
-            <td class="py-2.5 px-3 text-right">
-              ${p.vai_participar
-                ? `<button type="button" onclick="alternarPagamento('${p.id}', '${p.status_pagamento}')" class="text-xs font-semibold px-2.5 py-1 rounded-lg border ${
-                    pago ? "border-slate-300 text-slate-600 hover:bg-slate-100" : "border-emerald-600 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                  }">${pago ? "Desfazer" : "Confirmar PIX"}</button>`
-                : ""}
-            </td>
-          </tr>
-        `;
-      }).join("");
     }
 
     function renderizarTudo() {
