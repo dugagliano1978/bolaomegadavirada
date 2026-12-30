@@ -6,6 +6,7 @@
   <title>Bolão Mega da Virada — Gestão & Transparência</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
@@ -256,6 +257,20 @@
                 </button>
               </div>
             </div>
+          </div>
+
+          <!-- Volantes Oficiais + Exportação Excel -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Volantes Oficiais do Bolão</h3>
+                <p class="text-xs text-slate-500">Baixe uma planilha com todos os jogos, dezenas, acertos e custos.</p>
+              </div>
+              <button type="button" onclick="exportarVolantesExcel()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5">
+                📊 Exportar Volantes (.xlsx)
+              </button>
+            </div>
+            <div id="admin-resumo-volantes" class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3"></div>
           </div>
 
           <!-- Adicionar Participante + Controle de Pagamentos -->
@@ -644,6 +659,74 @@
       document.getElementById("admin-custo-previsto").textContent = formatarMoeda(total);
     }
 
+    function exportarVolantesExcel() {
+      if (!ehAdministrador(state.usuarioLogado)) return;
+      if (!state.jogosOficiais || state.jogosOficiais.length === 0) {
+        mostrarToast("⚠️ Não há volantes oficiais para exportar.");
+        return;
+      }
+
+      const sorteioOrdenado = normalizarDezenas(state.resultadoSorteio).sort((a, b) => a - b);
+      const sorteioSet = new Set(sorteioOrdenado);
+      const temSorteio = sorteioSet.size === 6;
+
+      const linhas = state.jogosOficiais.map((jogo, idx) => {
+        const dezenas = normalizarDezenas(jogo.dezenas).sort((a, b) => a - b);
+        const acertos = temSorteio ? dezenas.filter(d => sorteioSet.has(d)).length : "";
+        let faixa = "-";
+        if (temSorteio) {
+          if (acertos === 6) faixa = "SENA";
+          else if (acertos === 5) faixa = "QUINA";
+          else if (acertos === 4) faixa = "QUADRA";
+          else faixa = "Sem faixa";
+        }
+
+        return {
+          "Jogo": `Jogo #${pad2(idx + 1)}`,
+          "Qtd. Dezenas": dezenas.length,
+          "Dezenas": dezenas.map(pad2).join(" - "),
+          "Resultado Sorteado": temSorteio ? sorteioOrdenado.map(pad2).join(" - ") : "-",
+          "Acertos": acertos,
+          "Faixa": faixa,
+          "Custo (R$)": Number(jogo.custo_jogo || 0),
+          "Origem": jogo.origem || ""
+        };
+      });
+
+      const dataArquivo = new Date().toISOString().slice(0, 10);
+
+      if (window.XLSX) {
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.json_to_sheet(linhas);
+        ws["!cols"] = [
+          { wch: 12 }, { wch: 14 }, { wch: 48 }, { wch: 24 },
+          { wch: 10 }, { wch: 12 }, { wch: 14 }, { wch: 18 }
+        ];
+        XLSX.utils.book_append_sheet(wb, ws, "Volantes");
+        XLSX.writeFile(wb, `volantes-bolao-${dataArquivo}.xlsx`);
+        mostrarToast("📊 Planilha Excel (.xlsx) exportada!");
+        return;
+      }
+
+      // Fallback CSV compatível com Excel em pt-BR
+      const headers = Object.keys(linhas[0]);
+      const csvRows = [
+        headers.join(";"),
+        ...linhas.map(row => headers.map(h => {
+          const val = String(row[h] ?? "").replace(/"/g, '""');
+          return `"${val}"`;
+        }).join(";"))
+      ];
+      const blob = new Blob(["\uFEFF" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `volantes-bolao-${dataArquivo}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      mostrarToast("📊 Exportado em CSV (compatível com Excel)!");
+    }
+
     async function salvarConfiguracoesAdmin() {
       if (!ehAdministrador(state.usuarioLogado)) return;
       const pix = document.getElementById("admin-input-pix").value.trim();
@@ -830,6 +913,9 @@
 
       const resumo = calcularResumoFinanceiro();
       document.getElementById("admin-saldo-disponivel").textContent = `Saldo: ${formatarMoeda(resumo.saldoCaixa)}`;
+
+      const resumoVolantes = document.getElementById("admin-resumo-volantes");
+      resumoVolantes.textContent = `${state.jogosOficiais.length} volante(s) registrado(s) • Total investido: ${formatarMoeda(resumo.totalInvestido)}.`;
 
       const tbodyAdmin = document.getElementById("admin-tabela-participantes");
       if (state.participantes.length === 0) {
