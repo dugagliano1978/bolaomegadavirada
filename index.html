@@ -45,7 +45,7 @@
   <main class="max-w-5xl mx-auto px-4 mt-6">
 
     <!-- Notificação Toast -->
-    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2"></div>
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 max-w-md bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium"></div>
 
     <!-- ===================================================================== -->
     <!-- TELA INICIAL OBRIGATÓRIA: LOGIN (CRIAÇÃO DE CONTA DESABILITADA)      -->
@@ -331,6 +331,8 @@
       usuarioLogado: null
     };
 
+    let toastTimer = null;
+
     function ehAdministrador(usuario) {
       if (!usuario || !usuario.email || !ADMIN_EMAIL || ADMIN_EMAIL === "ADMIN_EMAIL_AQUI") return false;
       return usuario.email.trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase();
@@ -344,16 +346,30 @@
       return String(n).padStart(2, "0");
     }
 
-    function normalizarDezenas(lista) {
+    function normalizarDezenas(valor) {
+      let lista = valor;
+      if (typeof valor === "string") {
+        const trimmed = valor.trim();
+        if (trimmed.startsWith("[")) {
+          try { lista = JSON.parse(trimmed); } catch (_) { lista = []; }
+        } else {
+          lista = trimmed.split(/[\s,;|-]+/);
+        }
+      }
       if (!Array.isArray(lista)) return [];
-      return Array.from(new Set(lista.map(n => Number(n)).filter(n => Number.isInteger(n) && n >= 1 && n <= 60)));
+      return Array.from(new Set(
+        lista
+          .map(n => Number(String(n).trim()))
+          .filter(n => Number.isInteger(n) && n >= 1 && n <= 60)
+      ));
     }
 
     function mostrarToast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.classList.remove("hidden");
-      setTimeout(() => el.classList.add("hidden"), 3400);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 5000);
     }
 
     // =========================================================================
@@ -410,10 +426,10 @@
     // =========================================================================
     async function carregarDadosSupabase() {
       const [cfgRes, partRes, jogosRes, resSorteio] = await Promise.all([
-        sb.from("configuracoes_bolao").select("*").eq("id", 1).single(),
+        sb.from("configuracoes_bolao").select("*").eq("id", 1).maybeSingle(),
         sb.from("participantes").select("*").order("criado_em", { ascending: true }),
         sb.from("jogos_oficiais").select("*").order("criado_em", { ascending: true }),
-        sb.from("resultado_sorteio").select("*").eq("id", 1).single()
+        sb.from("resultado_sorteio").select("*").eq("id", 1).maybeSingle()
       ]);
 
       if (!cfgRes.error && cfgRes.data) {
@@ -622,8 +638,8 @@
 
     function atualizarSimulacaoCusto() {
       const valorBase = Number(state.config.valor_aposta_simples || 6.00);
-      const dez = parseInt(document.getElementById("admin-qtd-dezenas").value) || 6;
-      const qtd = parseInt(document.getElementById("admin-qtd-jogos").value) || 1;
+      const dez = parseInt(document.getElementById("admin-qtd-dezenas").value, 10) || 6;
+      const qtd = parseInt(document.getElementById("admin-qtd-jogos").value, 10) || 1;
       const total = COMBINACOES_MEGA[dez] * valorBase * qtd;
       document.getElementById("admin-custo-previsto").textContent = formatarMoeda(total);
     }
@@ -654,8 +670,8 @@
     async function gerarJogosAleatoriosAdmin() {
       if (!ehAdministrador(state.usuarioLogado)) return;
       const valorBase = Number(state.config.valor_aposta_simples || 6.00);
-      const dez = parseInt(document.getElementById("admin-qtd-dezenas").value);
-      const qtd = parseInt(document.getElementById("admin-qtd-jogos").value) || 1;
+      const dez = parseInt(document.getElementById("admin-qtd-dezenas").value, 10);
+      const qtd = parseInt(document.getElementById("admin-qtd-jogos").value, 10) || 1;
       const custoUnitario = COMBINACOES_MEGA[dez] * valorBase;
       const custoTotal = custoUnitario * qtd;
       const resumo = calcularResumoFinanceiro();
@@ -753,7 +769,7 @@
     async function publicarResultadoSorteio() {
       if (!ehAdministrador(state.usuarioLogado)) return;
       const inputs = Array.from(document.querySelectorAll(".sorteio-input"));
-      const nums = inputs.map(inp => parseInt(inp.value, 10)).filter(n => n >= 1 && n <= 60);
+      const nums = inputs.map(inp => parseInt(inp.value, 10)).filter(n => Number.isInteger(n) && n >= 1 && n <= 60);
       const unicos = Array.from(new Set(nums)).sort((a, b) => a - b);
 
       if (unicos.length !== 6) {
@@ -761,35 +777,43 @@
         return;
       }
 
-      const { error } = await sb
+      const payload = { id: 1, dezenas_sorteadas: unicos, atualizado_em: new Date().toISOString() };
+      const { data, error } = await sb
         .from("resultado_sorteio")
-        .update({ dezenas_sorteadas: unicos, atualizado_em: new Date().toISOString() })
-        .eq("id", 1);
+        .upsert(payload, { onConflict: "id" })
+        .select();
+
+      state.resultadoSorteio = unicos;
+      mudarAba("dashboard");
 
       if (error) {
-        mostrarToast("❌ Erro ao publicar resultado: " + error.message);
+        mostrarToast("⚠️ Exibido localmente, mas falhou no Supabase: " + error.message);
         return;
       }
 
       await carregarDadosSupabase();
-      mostrarToast("🏆 Resultado publicado!");
-      mudarAba("dashboard");
+      if (!data || data.length === 0) {
+        mostrarToast("⚠️ Atualizado na tela, mas 0 linhas salvas no Supabase (verifique RLS).");
+      } else {
+        mostrarToast("🏆 Resultado publicado e acertos calculados!");
+      }
     }
 
     async function limparResultadoSorteio() {
       if (!ehAdministrador(state.usuarioLogado)) return;
       const { error } = await sb
         .from("resultado_sorteio")
-        .update({ dezenas_sorteadas: [], atualizado_em: new Date().toISOString() })
-        .eq("id", 1);
+        .upsert({ id: 1, dezenas_sorteadas: [], atualizado_em: new Date().toISOString() }, { onConflict: "id" });
+
+      state.resultadoSorteio = [];
+      document.querySelectorAll(".sorteio-input").forEach(inp => inp.value = "");
 
       if (error) {
         mostrarToast("❌ Erro ao limpar resultado: " + error.message);
-        return;
+      } else {
+        mostrarToast("Resultado removido.");
       }
-      document.querySelectorAll(".sorteio-input").forEach(inp => inp.value = "");
       await carregarDadosSupabase();
-      mostrarToast("Resultado removido.");
     }
 
     function renderizarAdmin() {
