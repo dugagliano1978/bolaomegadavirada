@@ -312,9 +312,9 @@
     // =========================================================================
     // CONFIGURAÇÃO DO SUPABASE E E-MAIL DO ADMINISTRADOR
     // =========================================================================
-    const SUPABASE_URL = "https://cncayrmvlrkdqlnjzhvg.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_QPR5Ns2BiBN-M38nqi-IfQ_vCWHNgr4";
-    const ADMIN_EMAIL = "admin@bolao.com"; // Ex: "admin@bolao.com"
+    const SUPABASE_URL = "https://SEU-PROJETO.supabase.co";
+    const SUPABASE_KEY = "SUA-CHAVE-ANON-PUBLICA";
+    const ADMIN_EMAIL = "ADMIN_EMAIL_AQUI"; // Ex: "admin@bolao.com"
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const COMBINACOES_MEGA = {
@@ -342,6 +342,11 @@
 
     function pad2(n) {
       return String(n).padStart(2, "0");
+    }
+
+    function normalizarDezenas(lista) {
+      if (!Array.isArray(lista)) return [];
+      return Array.from(new Set(lista.map(n => Number(n)).filter(n => Number.isInteger(n) && n >= 1 && n <= 60)));
     }
 
     function mostrarToast(msg) {
@@ -419,9 +424,14 @@
         };
       }
       if (!partRes.error && partRes.data) state.participantes = partRes.data;
-      if (!jogosRes.error && jogosRes.data) state.jogosOficiais = jogosRes.data;
+      if (!jogosRes.error && jogosRes.data) {
+        state.jogosOficiais = jogosRes.data.map(j => ({
+          ...j,
+          dezenas: normalizarDezenas(j.dezenas)
+        }));
+      }
       if (!resSorteio.error && resSorteio.data) {
-        state.resultadoSorteio = Array.isArray(resSorteio.data.dezenas_sorteadas) ? resSorteio.data.dezenas_sorteadas : [];
+        state.resultadoSorteio = normalizarDezenas(resSorteio.data.dezenas_sorteadas).sort((a, b) => a - b);
       }
 
       popularSelectDezenasAdmin();
@@ -491,34 +501,46 @@
       if (state.jogosOficiais.length === 0) {
         return `<p class="text-sm text-slate-400 col-span-2">Nenhum jogo oficial registrado ainda.</p>`;
       }
-      const temSorteio = state.resultadoSorteio.length === 6;
+      const sorteioSet = new Set(normalizarDezenas(state.resultadoSorteio));
+      const temSorteio = sorteioSet.size === 6;
+
       return state.jogosOficiais.map((jogo, idx) => {
-        const acertos = temSorteio ? jogo.dezenas.filter(d => state.resultadoSorteio.includes(d)).length : 0;
-        let badgePremio = "";
+        const dezenasJogo = normalizarDezenas(jogo.dezenas);
+        const acertos = temSorteio ? dezenasJogo.filter(d => sorteioSet.has(d)).length : 0;
+
+        let infoAcertos = `<span class="text-xs text-slate-400">Aguardando sorteio</span>`;
         if (temSorteio) {
-          if (acertos === 6) badgePremio = `<span class="text-xs font-extrabold bg-amber-400 text-emerald-950 px-2 py-0.5 rounded-full">🎉 SENA (6 acertos)!</span>`;
-          else if (acertos === 5) badgePremio = `<span class="text-xs font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-full">⭐ QUINA (5 acertos)!</span>`;
-          else if (acertos === 4) badgePremio = `<span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">✨ QUADRA (4 acertos)!</span>`;
-          else badgePremio = `<span class="text-xs text-slate-500 font-medium">${acertos} acerto(s)</span>`;
+          const palavraAcerto = acertos === 1 ? "acerto" : "acertos";
+          if (acertos === 6) {
+            infoAcertos = `<span class="text-xs font-extrabold bg-amber-400 text-emerald-950 px-2.5 py-0.5 rounded-full">🎉 ${acertos} ${palavraAcerto} • SENA</span>`;
+          } else if (acertos === 5) {
+            infoAcertos = `<span class="text-xs font-bold bg-emerald-600 text-white px-2.5 py-0.5 rounded-full">⭐ ${acertos} ${palavraAcerto} • QUINA</span>`;
+          } else if (acertos === 4) {
+            infoAcertos = `<span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">✨ ${acertos} ${palavraAcerto} • QUADRA</span>`;
+          } else {
+            infoAcertos = `<span class="text-xs font-bold ${acertos > 0 ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-slate-100 text-slate-600"} px-2.5 py-0.5 rounded-full">${acertos} ${palavraAcerto}</span>`;
+          }
         }
 
-        const bolinhas = jogo.dezenas.map(d => {
-          const acertou = temSorteio && state.resultadoSorteio.includes(d);
-          return `<span class="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center ${
-            acertou ? "bg-emerald-600 text-white ring-2 ring-amber-400 scale-105" : "bg-slate-100 text-slate-800"
+        const bolinhas = dezenasJogo.map(d => {
+          const acertou = temSorteio && sorteioSet.has(d);
+          return `<span title="${acertou ? "Dezena sorteada" : ""}" class="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center transition ${
+            acertou
+              ? "bg-emerald-600 text-white ring-2 ring-amber-400 ring-offset-1 scale-105 shadow-sm"
+              : "bg-slate-100 text-slate-800"
           }">${pad2(d)}</span>`;
         }).join("");
 
         return `
-          <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/60 flex flex-col justify-between gap-2.5">
+          <div class="border ${acertos >= 4 && temSorteio ? "border-amber-400 bg-amber-50/30" : "border-slate-200 bg-slate-50/60"} rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
             <div class="flex items-center justify-between text-xs">
-              <span class="font-bold text-slate-700">Jogo #${pad2(idx + 1)} • ${jogo.dezenas.length} dezenas</span>
+              <span class="font-bold text-slate-700">Jogo #${pad2(idx + 1)} • ${dezenasJogo.length} dezenas</span>
               <span class="text-slate-400">${jogo.origem}</span>
             </div>
-            <div class="flex flex-wrap gap-1.5">${bolinhas}</div>
-            <div class="flex items-center justify-between pt-1 border-t border-slate-200/70 text-xs">
+            <div class="flex flex-wrap gap-1.5 py-0.5">${bolinhas}</div>
+            <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 text-xs">
               <span class="text-slate-500">Custo: <strong>${formatarMoeda(jogo.custo_jogo)}</strong></span>
-              ${badgePremio}
+              ${infoAcertos}
             </div>
           </div>
         `;
@@ -539,11 +561,12 @@
       document.getElementById("kpi-participantes").textContent = resumo.ativos.length;
       document.getElementById("kpi-pagos").textContent = `${resumo.pagos.length} com PIX confirmado`;
 
-      const temSorteio = state.resultadoSorteio.length === 6;
+      const dezenasSorteadas = normalizarDezenas(state.resultadoSorteio).sort((a, b) => a - b);
+      const temSorteio = dezenasSorteadas.length === 6;
       const banner = document.getElementById("banner-resultado");
       banner.classList.toggle("hidden", !temSorteio);
       if (temSorteio) {
-        document.getElementById("lista-dezenas-sorteadas").innerHTML = state.resultadoSorteio
+        document.getElementById("lista-dezenas-sorteadas").innerHTML = dezenasSorteadas
           .map(d => `<span class="w-9 h-9 rounded-full bg-amber-400 text-emerald-950 font-extrabold text-sm flex items-center justify-center shadow">${pad2(d)}</span>`)
           .join("");
       }
@@ -730,7 +753,7 @@
     async function publicarResultadoSorteio() {
       if (!ehAdministrador(state.usuarioLogado)) return;
       const inputs = Array.from(document.querySelectorAll(".sorteio-input"));
-      const nums = inputs.map(inp => parseInt(inp.value)).filter(n => n >= 1 && n <= 60);
+      const nums = inputs.map(inp => parseInt(inp.value, 10)).filter(n => n >= 1 && n <= 60);
       const unicos = Array.from(new Set(nums)).sort((a, b) => a - b);
 
       if (unicos.length !== 6) {
